@@ -92,7 +92,7 @@ fn descriptor(name: &str, file: usize) -> String {
         .map(|at| i16_at(head, at).to_string())
         .collect();
     format!(
-        "<< /Type /FontDescriptor /FontName /{name} /Flags 32 /FontBBox [{}] \
+        "<< /Type /FontDescriptor /FontName /{name} /Flags 4 /FontBBox [{}] \
          /ItalicAngle 0 /Ascent {} /Descent {} /CapHeight {} /StemV 80 /FontFile2 {} 0 R >>",
         bbox.join(" "),
         i16_at(hhea, 4),
@@ -278,7 +278,8 @@ mod tests {
             assert!(glyph(c).is_some(), "{c:?}");
         }
         for c in [
-            '\t', '\u{AD}', '\u{200B}', '\u{202E}', '\u{2060}', '\u{301}', '홍', '😀',
+            '\t', '\u{AD}', '\u{200B}', '\u{202E}', '\u{2060}', '\u{301}', '\u{483}', '\u{302A}',
+            '홍', '喆', '😀',
         ] {
             assert_eq!(glyph(c), None, "{c:?}");
         }
@@ -288,7 +289,7 @@ mod tests {
     fn glyph_ids_match_an_outside_reading_of_the_font() {
         // fontTools 4.69.1's cmap of the committed file, not this module's.
         let ids = [glyph('a'), glyph('Ж'), glyph('王')];
-        assert_eq!(ids, [Some(66), Some(427), Some(4950)]);
+        assert_eq!(ids, [Some(66), Some(427), Some(4937)]);
     }
 
     #[test]
@@ -343,7 +344,7 @@ mod tests {
             glyph('王').unwrap()
         )));
         assert!(objects[2].contains(
-            "/Flags 4 /FontBBox [-1002 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
+            "/Flags 4 /FontBBox [-518 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
              /CapHeight 733"
         ));
         let cmap = &objects[4];

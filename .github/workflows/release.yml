@@ -48,7 +48,11 @@ jobs:
     with:
       artifact-stem: ghostsoap
       binary: ghostsoap
-      data-files: LICENSE-DATA
+      # The executable carries fonts/GhostSoapLetter.ttf, whose SIL OFL 1.1 licence travels with it.
+      data-files: |
+        LICENSE-DATA
+        fonts/OFL-NotoSans.txt
+        fonts/OFL-NotoSansSC.txt
       # The ci.yml jobs the main ruleset requires, which must have passed on main for the tagged commit.
       required-checks: |
         .github/workflows/ci.yml: rust (ubuntu-latest)

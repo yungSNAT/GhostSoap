@@ -18,8 +18,11 @@ The register and checklist data in registry/ and checklist/ are dedicated to
 the public domain under CC0 1.0 Universal. See LICENSE-DATA.
 
 Third-party material reused under its own licence is listed in
-docs/provenance.md. The font in fonts/ is under the SIL Open Font License 1.1
-(fonts/OFL-NotoSans.txt and fonts/OFL-NotoSansSC.txt).
+docs/provenance.md. The font built into the executable, fonts/GhostSoapLetter.ttf
+(a modified version of Noto Sans, Copyright 2022 The Noto Project Authors, and Noto Sans
+SC, Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'), is under the SIL Open
+Font License 1.1: OFL-NotoSans.txt and OFL-NotoSansSC.txt, in fonts/ in the source and
+beside the executable in each release archive.
 
 Versions released before this change keep the licences they were released with,
 including any future grants under those terms.
