@@ -249,7 +249,8 @@ mod tests {
         }
         for part in pdf.split("<< /Length ").skip(1) {
             let (length, rest) = part.split_once(" >>\nstream\n").unwrap();
-            let length: usize = length.parse().unwrap();
+            // The font file's dictionary goes on after its length.
+            let length: usize = length.split(' ').next().unwrap().parse().unwrap();
             assert!(rest[length..].starts_with("\nendstream"));
         }
     }
