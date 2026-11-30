@@ -6,9 +6,9 @@ name: Release
 # and signed provenance in one immutable release. VERSION, Cargo.toml and the
 # first line of RELEASE_NOTES.md must agree (tests/cli.rs); release-policy
 # refuses a tag that names another version.
-# Its audit of the built executables has no ignore list, so RUSTSEC-2026-0387,
-# which .cargo/audit.toml accepts for crypto-bigint through age, must be
-# cleared before a tag can publish.
+# Its audit of the built executables has no ignore list, so RUSTSEC-2026-0387
+# and RUSTSEC-2026-0620, which .cargo/audit.toml accepts for crypto-bigint and
+# curve25519-dalek through age, must be cleared before a tag can publish.
 
 on:
   push:
