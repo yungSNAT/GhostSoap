@@ -54,10 +54,10 @@ fn a_postal_letter_is_written_as_a_pdf_that_clean_removes() {
     assert!(!written[0].exists());
 }
 
-/// A profile whose name the PDF font cannot show.
-fn chinese_name(home: &Path) {
+/// A profile under a made-up name: 王小明 the PDF fonts can show, 홍길동 they cannot.
+fn named(home: &Path, name: &str) {
     let answers = format!(
-        "李小龙\n\nlee@example.com\n0400 000 001\n1940-11-27\n\
+        "{name}\n\nname@example.com\n0400 000 001\n1990-01-01\n\
          1 Example Street, Sydney NSW 2000\n\n2000\n{PASSPHRASE}\n{PASSPHRASE}\n"
     );
     let made = ghostsoap(home, &["init", "--passphrase-stdin"], &answers);
@@ -82,16 +82,30 @@ fn status(home: &Path) -> String {
 }
 
 #[test]
-fn a_name_the_pdf_font_cannot_show_stops_the_run_before_anything_is_recorded() {
+fn a_chinese_name_is_written_in_the_embedded_font() {
     let tmp = tempfile::tempdir().unwrap();
     let (home, drafts) = (tmp.path().join("home"), tmp.path().join("drafts"));
-    chinese_name(&home);
+    named(&home, "王小明");
+    let written = draft(&home, &drafts, "pdf");
+    assert_eq!(written.status.code(), Some(0), "{}", text(&written.stderr));
+    let written = files(&drafts);
+    assert_eq!(written.len(), 1, "{written:?}");
+    let pdf = fs::read_to_string(&written[0]).unwrap();
+    assert!(pdf.contains("/FontFile2") && !pdf.contains("/Courier"));
+    assert!(status(&home).contains("anz-au"));
+}
+
+#[test]
+fn a_name_the_pdf_fonts_cannot_show_stops_the_run_before_anything_is_recorded() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (home, drafts) = (tmp.path().join("home"), tmp.path().join("drafts"));
+    named(&home, "홍길동");
 
     let refused = draft(&home, &drafts, "pdf");
     assert_ne!(refused.status.code(), Some(0));
     let stderr = text(&refused.stderr);
     assert!(
-        stderr.contains("'李' (U+674E)") && stderr.contains("--format text"),
+        stderr.contains("'홍' (U+D64D)") && stderr.contains("--format text"),
         "{stderr}"
     );
     assert!(!drafts.exists() || files(&drafts).is_empty());
@@ -102,7 +116,7 @@ fn a_name_the_pdf_font_cannot_show_stops_the_run_before_anything_is_recorded() {
     let written = files(&drafts);
     assert_eq!(written.len(), 1);
     let letter = fs::read(&written[0]).unwrap();
-    assert!(String::from_utf8_lossy(&letter).contains("李小龙"));
+    assert!(String::from_utf8_lossy(&letter).contains("홍길동"));
 
     // A refusal with a draft already written leaves the draft and the records as they were.
     let before = status(&home);
@@ -116,7 +130,7 @@ fn a_name_the_pdf_font_cannot_show_stops_the_run_before_anything_is_recorded() {
 fn copy_prints_text_whatever_the_characters() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
-    chinese_name(&home);
+    named(&home, "홍길동");
     let args = ["draft", "--entry", "anz-au", "--format", "pdf", "--copy"];
     let copied = ghostsoap(
         &home,
@@ -124,5 +138,5 @@ fn copy_prints_text_whatever_the_characters() {
         &format!("{PASSPHRASE}\n"),
     );
     assert_eq!(copied.status.code(), Some(0), "{}", text(&copied.stderr));
-    assert!(text(&copied.stdout).contains("Name: 李小龙"));
+    assert!(text(&copied.stdout).contains("Name: 홍길동"));
 }

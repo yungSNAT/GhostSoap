@@ -200,6 +200,14 @@ mod tests {
     fn the_xref_offsets_and_stream_lengths_match_the_file() {
         let body = (1..=70).map(|n| format!("Line {n}")).collect::<Vec<_>>();
         let pdf = pdf(&letter(&body.join("\n"))).unwrap();
+        assert_well_formed(&pdf, 7);
+        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
+        assert!(pdf.contains("/BaseFont /Courier /Encoding /WinAnsiEncoding"));
+    }
+
+    /// The file is ASCII, each xref entry points at its object and each stream's length is
+    /// right.
+    fn assert_well_formed(pdf: &str, objects: usize) {
         assert!(pdf.is_ascii());
         assert!(pdf.starts_with("%PDF-1.4\n") && pdf.ends_with("%%EOF\n"));
         let xref: usize = pdf
@@ -211,8 +219,11 @@ mod tests {
             .unwrap()
             .parse()
             .unwrap();
-        assert!(pdf[xref..].starts_with("xref\n0 8\n0000000000 65535 f \n"));
-        let entries: Vec<&str> = pdf[xref..].lines().skip(3).take(7).collect();
+        assert!(
+            pdf[xref..].starts_with(&format!("xref\n0 {}\n0000000000 65535 f \n", objects + 1))
+        );
+        let entries: Vec<&str> = pdf[xref..].lines().skip(3).take(objects).collect();
+        assert_eq!(entries.len(), objects);
         for (i, entry) in entries.iter().enumerate() {
             assert_eq!(entry.len(), 19, "each entry is 20 bytes with its newline");
             let offset: usize = entry[..10].parse().unwrap();
@@ -223,8 +234,6 @@ mod tests {
             let length: usize = length.parse().unwrap();
             assert!(rest[length..].starts_with("\nendstream"));
         }
-        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
-        assert!(pdf.contains("/BaseFont /Courier /Encoding /WinAnsiEncoding"));
     }
 
     #[test]
@@ -283,12 +292,84 @@ mod tests {
     #[test]
     fn a_character_the_font_cannot_show_is_refused() {
         for (body, refused) in [
-            ("Name: 李小龙", '李'),
-            ("Name: Влад", 'В'),
+            ("Name: 홍길동", '홍'),
             ("Name: Zoe\u{301}", '\u{301}'),
             ("Tab\there", '\t'),
+            ("Name: 王小明\u{AD}", '\u{AD}'),
+            ("Name: 王小明\u{202E}", '\u{202E}'),
+            ("Name: 王小明\u{200B}", '\u{200B}'),
         ] {
             assert_eq!(pdf(&letter(body)), Err(refused));
         }
+    }
+    /// Each shown line of a letter in the embedded font, read back through its ToUnicode map.
+    fn unicode_lines(pdf: &str) -> Vec<String> {
+        let mut map = std::collections::HashMap::new();
+        for block in pdf.split("beginbfchar\n").skip(1) {
+            for entry in block.split("endbfchar").next().unwrap().lines() {
+                let (gid, utf16) = entry.split_once("> <").unwrap();
+                let units: Vec<u16> = utf16
+                    .trim_end_matches('>')
+                    .as_bytes()
+                    .chunks(4)
+                    .map(|u| u16::from_str_radix(std::str::from_utf8(u).unwrap(), 16).unwrap())
+                    .collect();
+                map.insert(
+                    gid.trim_start_matches('<').to_owned(),
+                    String::from_utf16(&units).unwrap(),
+                );
+            }
+        }
+        pdf.lines()
+            .filter(|l| l.starts_with('<') && l.ends_with("> Tj T*"))
+            .map(|l| {
+                let hex = &l[1..l.len() - "> Tj T*".len()];
+                (0..hex.len())
+                    .step_by(4)
+                    .map(|i| map[&hex[i..i + 4]].as_str())
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_name_outside_win_ansi_is_shown_in_an_embedded_subset_font() {
+        let body = "Name: 王小明 (Wang Xiaoming)\nИван Петров, Їжак — Ζωή Αλεξίου\n\n€5 ƒ ˆ™\n";
+        let pdf = pdf(&letter(&body.repeat(20))).unwrap();
+        // Catalogue, pages, the Type0 font, 2 pages and their contents, then the CID font,
+        // its descriptor, the font file and the ToUnicode map.
+        assert_well_formed(&pdf, 11);
+        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
+        assert!(!pdf.contains("/Courier"));
+        for part in [
+            "/Subtype /Type0",
+            "/Encoding /Identity-H",
+            "/DescendantFonts [8 0 R]",
+            "/ToUnicode 11 0 R",
+            "/Subtype /CIDFontType2",
+            "/CIDToGIDMap /Identity",
+            "/FontDescriptor 9 0 R",
+            "/FontFile2 10 0 R",
+            "/Filter /ASCIIHexDecode",
+        ] {
+            assert!(pdf.contains(part), "{part}");
+        }
+        assert_eq!(
+            unicode_lines(&pdf).join("\n"),
+            body.repeat(20).trim_end_matches('\n')
+        );
+        let first_page = pdf.split("endstream").next().unwrap();
+        assert_eq!(first_page.matches("> Tj T*").count(), 58);
+    }
+
+    #[test]
+    fn a_line_in_the_embedded_font_is_broken_by_width_without_losing_a_character() {
+        // Each of these characters is 1,000 units wide: 45 fit in 456 points at 10 points.
+        let pdf = pdf(&letter(&"王".repeat(100))).unwrap();
+        let lengths: Vec<usize> = unicode_lines(&pdf)
+            .iter()
+            .map(|l| l.chars().count())
+            .collect();
+        assert_eq!(lengths, [45, 45, 10]);
     }
 }
