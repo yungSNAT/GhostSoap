@@ -17,11 +17,13 @@ Composite glyphs are decomposed, so the PDF writer's subsetter keeps a glyph wit
 references. fontTools has no Rust equivalent for instancing and merging, so this one-off build
 step stays in Python; the output is committed.
 
-    uv run --with fonttools==4.69.1 python -I fonts/build.py <NotoSans.ttf> <NotoSansSC.ttf> fonts/GhostSoapLetter.ttf
+    uv run --with fonttools==4.69.1 python -I fonts/build.py
+
+after saving the 2 source files as fonts/NotoSans.ttf and fonts/NotoSansSC.ttf (Git ignores
+them).
 """
 
 import os
-import sys
 
 from fontTools import subset
 from fontTools.merge import Merger
@@ -74,8 +76,10 @@ def decompose(font):
 
 
 def main():
-    """Builds the font from the 2 source files named on the command line."""
-    sans, sc, out = sys.argv[1:4]
+    """Builds the font from the 2 source files beside this script."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    sans, sc = os.path.join(here, "NotoSans.ttf"), os.path.join(here, "NotoSansSC.ttf")
+    out = os.path.join(here, "GhostSoapLetter.ttf")
     alphabets = ranges(
         (0x20, 0x7E), (0xA0, 0x24F), (0x2B0, 0x2FF), (0x1E00, 0x1EFF), (0x370, 0x3FF),
         (0x400, 0x52F), (0x2000, 0x206F), (0x20A0, 0x20CF), (0x2100, 0x214F),
