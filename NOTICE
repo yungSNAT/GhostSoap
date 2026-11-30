@@ -18,7 +18,8 @@ The register and checklist data in registry/ and checklist/ are dedicated to
 the public domain under CC0 1.0 Universal. See LICENSE-DATA.
 
 Third-party material reused under its own licence is listed in
-docs/provenance.md.
+docs/provenance.md. The font in fonts/ is under the SIL Open Font License 1.1
+(fonts/OFL-NotoSans.txt and fonts/OFL-NotoSansSC.txt).
 
 Versions released before this change keep the licences they were released with,
 including any future grants under those terms.

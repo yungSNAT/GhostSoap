@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! A postal letter as an A4 PDF to print. It uses Courier, one of the standard fonts every PDF
-//! reader supplies, so nothing is embedded and no dependency is needed. That font's encoding
-//! (WinAnsi) covers English and Western European letters only: a letter holding any other
-//! character is refused, never altered.
+//! A postal letter as an A4 PDF to print. A letter in English or another Western European
+//! language uses Courier, one of the standard fonts every PDF reader supplies, so nothing is
+//! embedded. Any other letter embeds the glyphs it uses from GhostSoap Letter (`font`), which
+//! adds Greek, Cyrillic and common simplified Chinese. A letter holding a character neither
+//! font shows is refused, never altered.
+
+mod font;
 
 use super::Letter;
 
@@ -15,17 +18,31 @@ const COLUMNS: usize = 76;
 /// 58 lines of 12 points fill an A4 page between 64-point margins.
 const LINES_PER_PAGE: usize = 58;
 
-/// The PDF, all ASCII, or the first character the standard font cannot show.
+/// The PDF, all ASCII, or the first character neither font can show.
 pub fn pdf(letter: &Letter) -> Result<String, char> {
-    let lines = layout(letter)?;
-    let pages: Vec<&[Vec<u8>]> = lines.chunks(LINES_PER_PAGE).collect();
-    Ok(serialise(&objects(&pages)))
+    let body = letter.body.trim_end_matches('\n');
+    let (lines, used) = match layout(body) {
+        Ok(lines) => (
+            lines.iter().map(|l| format!("({})", escape(l))).collect(),
+            None,
+        ),
+        Err(_) => font::layout(body).map(|(lines, used)| (lines, Some(used)))?,
+    };
+    let pages: Vec<&[String]> = lines.chunks(LINES_PER_PAGE).collect();
+    let fonts = match used {
+        None => vec![
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
+                .to_owned(),
+        ],
+        Some(used) => font::objects(&used, 4 + 2 * pages.len()),
+    };
+    Ok(serialise(&objects(&pages, fonts)))
 }
 
 /// The body's lines as WinAnsi bytes, each at most `COLUMNS` long.
-fn layout(letter: &Letter) -> Result<Vec<Vec<u8>>, char> {
+fn layout(body: &str) -> Result<Vec<Vec<u8>>, char> {
     let mut lines = Vec::new();
-    for line in letter.body.trim_end_matches('\n').split('\n') {
+    for line in body.split('\n') {
         let mut bytes = Vec::new();
         for c in line.chars() {
             bytes.push(win_ansi(c).ok_or(c)?);
@@ -39,8 +56,10 @@ fn layout(letter: &Letter) -> Result<Vec<Vec<u8>>, char> {
     Ok(lines)
 }
 
-/// Objects: 1 catalogue, 2 page tree, 3 font, then a page and its content for each page.
-fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
+/// Objects: 1 catalogue, 2 page tree, 3 the first of `fonts`, then a page and its content for
+/// each page, then the rest of `fonts`. Each line is a PDF string to show.
+fn objects(pages: &[&[String]], fonts: Vec<String>) -> Vec<String> {
+    let mut fonts = fonts.into_iter();
     let mut objects = vec![
         "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
         format!(
@@ -51,9 +70,8 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
                 .join(" "),
             pages.len()
         ),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
-            .to_owned(),
     ];
+    objects.extend(fonts.next());
     for (i, page) in pages.iter().enumerate() {
         objects.push(format!(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] \
@@ -62,9 +80,8 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
         ));
         let mut content = String::from("BT\n/F1 10 Tf\n12 TL\n64 778 Td\n");
         for line in page.iter() {
-            content.push('(');
-            content.push_str(&escape(line));
-            content.push_str(") Tj T*\n");
+            content.push_str(line);
+            content.push_str(" Tj T*\n");
         }
         content.push_str("ET");
         objects.push(format!(
@@ -72,6 +89,7 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
             content.len()
         ));
     }
+    objects.extend(fonts);
     objects
 }
 

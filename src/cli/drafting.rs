@@ -230,8 +230,8 @@ pub(super) fn record_drafts<'a>(
     for letter in drafted.iter().filter(|d| uses_pdf(d.letter.kind, format)) {
         letters::pdf(&letter.letter).map_err(|c| {
             format!(
-                "the letter to {} holds '{}' (U+{:04X}), which a PDF's standard font cannot \
-                 show; draft it with --format text instead",
+                "the letter to {} holds '{}' (U+{:04X}), which the PDF fonts cannot show; \
+                 draft it with --format text instead",
                 letter.entry.id,
                 c.escape_debug(),
                 c as u32
@@ -488,7 +488,7 @@ pub(super) fn write_draft(
     let text = if uses_eml(letter.kind, output.format) {
         letters::eml(letter)
     } else if uses_pdf(letter.kind, output.format) {
-        letters::pdf(letter).expect("record_drafts refuses a letter the font cannot show")
+        letters::pdf(letter).expect("record_drafts refuses a letter the fonts cannot show")
     } else {
         format!("{}\n", letter.body)
     };
