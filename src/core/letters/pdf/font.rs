@@ -334,14 +334,10 @@ mod tests {
             glyph('a').unwrap(),
             glyph('王').unwrap()
         )));
-        assert!(
-            objects[2].contains(
-                "/FontBBox [-1002 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
-                 /CapHeight 733"
-            ),
-            "{}",
-            objects[2]
-        );
+        assert!(objects[2].contains(
+            "/FontBBox [-1002 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
+             /CapHeight 733"
+        ));
         let cmap = &objects[4];
         assert!(cmap.contains(&format!("<{:04X}> <738B>", glyph('王').unwrap())));
         assert!(cmap.contains("2 beginbfchar"));
