@@ -272,7 +272,8 @@ mod tests {
     #[test]
     fn every_win_ansi_character_and_the_named_scripts_have_a_glyph() {
         let win_ansi = (' '..='\u{FF}').filter(|&c| super::super::win_ansi(c).is_some());
-        let scripts = "王小明李伟张芳ИванПетровЇжакЄЂЖζωήΑλεξίουĐặngŁódźŞışçĞğ，。、（）";
+        let scripts =
+            "王小明李伟张芳王梓涵闫婷鑫ИванПетровЇжакЄЂЖζωήΑλεξίουĐặngŁódźŞışçĞğ，。、（）";
         for c in win_ansi.chain(scripts.chars()) {
             assert!(glyph(c).is_some(), "{c:?}");
         }
@@ -281,6 +282,13 @@ mod tests {
         ] {
             assert_eq!(glyph(c), None, "{c:?}");
         }
+    }
+
+    #[test]
+    fn glyph_ids_match_an_outside_reading_of_the_font() {
+        // fontTools 4.69.1's cmap of the committed file, not this module's.
+        let ids = [glyph('a'), glyph('Ж'), glyph('王')];
+        assert_eq!(ids, [Some(66), Some(427), Some(4950)]);
     }
 
     #[test]
@@ -335,7 +343,7 @@ mod tests {
             glyph('王').unwrap()
         )));
         assert!(objects[2].contains(
-            "/FontBBox [-1002 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
+            "/Flags 4 /FontBBox [-1002 -549 1498 1323] /ItalicAngle 0 /Ascent 1160 /Descent -293 \
              /CapHeight 733"
         ));
         let cmap = &objects[4];

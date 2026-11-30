@@ -140,3 +140,29 @@ fn copy_prints_text_whatever_the_characters() {
     assert_eq!(copied.status.code(), Some(0), "{}", text(&copied.stderr));
     assert!(text(&copied.stdout).contains("Name: 홍길동"));
 }
+
+/// The executable carries the font, so the SIL OFL 1.1 asks for its licence in every release
+/// archive: each `fonts/OFL-*.txt` must be one of `release.yml`'s `data-files`.
+#[test]
+fn every_font_licence_ships_in_the_release_archives() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let release = fs::read_to_string(root.join(".github/workflows/release.yml")).unwrap();
+    let shipped: Vec<&str> = release
+        .lines()
+        .skip_while(|line| line.trim() != "data-files: |")
+        .skip(1)
+        .take_while(|line| !line.contains(':') && !line.trim().starts_with('#'))
+        .map(str::trim)
+        .collect();
+    let licences: Vec<String> = fs::read_dir(root.join("fonts"))
+        .unwrap()
+        .map(|f| format!("fonts/{}", f.unwrap().file_name().to_str().unwrap()))
+        .filter(|f| f.starts_with("fonts/OFL-"))
+        .collect();
+    assert_eq!(licences.len(), 2);
+    let missing: Vec<&String> = licences
+        .iter()
+        .filter(|l| !shipped.contains(&l.as_str()))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?} not in {shipped:?}");
+}
