@@ -66,6 +66,8 @@ fn reports_a_law_with_a_version_the_table_has_not_read() {
         "C2004A03712" => Ok("C2026C99999".to_owned()),
         "C2004A01214" => Ok("C2016C00614".to_owned()),
         "C1901A00002" => Ok("C2026C00117".to_owned()),
+        "C2006A00088" => Ok("C2021C00356".to_owned()),
+        "C2004A00851" => Ok("C2024C00646".to_owned()),
         "F2021L00285" => Err("timed out".to_owned()),
         _ => Ok("C2026C00243".to_owned()),
     });
@@ -90,7 +92,7 @@ fn the_plan_and_the_law_table_record_every_version_read() {
         .flat_map(|s| s.split([' ', ',']))
         .filter(|word| word.starts_with("C20") || word.starts_with("F20"))
         .collect();
-    assert_eq!(pins.len(), 4);
+    assert_eq!(pins.len(), 6);
     assert!(pins.iter().all(|pin| LAWS.iter().any(|law| law.2 == *pin)));
     assert!(ghostsoap::core::law::STATUS[0].contains(LAWS[0].2));
 }

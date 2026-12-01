@@ -505,6 +505,8 @@ fn law_replies_prints_each_status_and_reason_with_sources() {
         "outside-jurisdiction (reason):",
         "insufficient-verification (reason):",
         "Sources:",
+        "    Do Not Call Register Act 2006 (Cth), compilation C2021C00356, in force from 1 September 2021",
+        "    Interactive Gambling Act 2001 (Cth), compilation C2024C00646, in force from 14 October 2024",
         "Privacy Act 1988 (Cth), compilation C2026C00227",
         "not legal advice.",
     ] {

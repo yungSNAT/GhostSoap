@@ -52,11 +52,21 @@ const DNS_RESOLVER: &str = "https://dns.google/resolve";
 /// Whole-request limit, so one slow or silent site fails instead of stalling the check.
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// Each law the plan pins: its name, Federal Register title and the version read.
-const LAWS: [(&str, &str, &str); 5] = [
+const LAWS: [(&str, &str, &str); 7] = [
     ("Privacy Act 1988", "C2004A03712", "C2026C00227"),
     ("Acts Interpretation Act 1901", "C1901A00002", "C2026C00117"),
     ("Spam Act 2003", "C2004A01214", "C2016C00614"),
     ("Spam Regulations 2021", "F2021L00285", "F2021L00285"),
+    (
+        "Do Not Call Register Act 2006",
+        "C2006A00088",
+        "C2021C00356",
+    ),
+    (
+        "Interactive Gambling Act 2001",
+        "C2004A00851",
+        "C2024C00646",
+    ),
     ("Criminal Code", "C2004A04868", "C2026C00243"),
 ];
 
