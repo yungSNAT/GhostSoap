@@ -57,10 +57,9 @@
   <section aria-labelledby="start">
     <h2 id="start">Start</h2>
     <p>There is no prebuilt download yet, so you need <a href="https://git-scm.com/">Git</a> and <a href="https://rustup.rs/">Rust</a>. These commands build GhostSoap and show what it would send. They need none of your details and send nothing.</p>
-    <pre><code>git clone https://github.com/yungSNAT/GhostSoap
-cd GhostSoap
-cargo install --locked --path .
+    <pre><code>cargo install --git https://github.com/yungSNAT/GhostSoap ghostsoap --locked
 ghostsoap plan --pack start-here</code></pre>
+    <p>That installs the latest commit on the default branch. To build from a clone instead, run <code>git clone https://github.com/yungSNAT/GhostSoap</code>, then <code>cargo install --locked --path .</code> inside it.</p>
     <p>The <a href="https://github.com/yungSNAT/GhostSoap#use">README</a> shows the next steps: <code>ghostsoap init</code> for your encrypted profile, then <code>ghostsoap draft</code>.</p>
   </section>
 
