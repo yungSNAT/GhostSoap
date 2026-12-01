@@ -210,6 +210,24 @@ fn a_closed_or_abandoned_request_takes_no_new_status() {
 }
 
 #[test]
+fn relisted_requires_an_acted_on_answer_even_when_closed() {
+    let today = day(20);
+    let mut sent = sent_message("GS-7K3QX");
+    sent.record_status(SOURCE, status(day(12), Status::NoRecord), today)
+        .unwrap();
+    let err = sent
+        .record_status(SOURCE, status(day(13), Status::Relisted), today)
+        .unwrap_err();
+    assert!(err.ends_with("was never recorded as acted on, so it cannot be relisted"));
+    sent.record_status(SOURCE, status(day(13), Status::Closed), today)
+        .unwrap();
+    let err = sent
+        .record_status(SOURCE, status(day(14), Status::Relisted), today)
+        .unwrap_err();
+    assert!(err.ends_with("was never recorded as acted on, so it cannot be relisted"));
+}
+
+#[test]
 fn a_longer_period_needs_a_credit_correction_and_a_later_day() {
     let today = day(20);
     let agreed = |on: Date, until: Date| Extension {

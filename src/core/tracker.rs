@@ -213,6 +213,57 @@ pub enum Status {
     Abandoned,
 }
 
+impl Status {
+    pub const ALL: [Self; 17] = [
+        Self::Drafted,
+        Self::Sent,
+        Self::Acknowledged,
+        Self::IdRequested,
+        Self::ChargeQuoted,
+        Self::Fulfilled,
+        Self::Partial,
+        Self::Suppressed,
+        Self::NoRecord,
+        Self::RefusedWithReasons,
+        Self::Refused,
+        Self::ExemptClaimed,
+        Self::Bounced,
+        Self::Relisted,
+        Self::Escalated,
+        Self::Closed,
+        Self::Abandoned,
+    ];
+}
+
+const _: () = {
+    let mut seen = [false; Status::ALL.len()];
+    let mut i = 0;
+    while i < Status::ALL.len() {
+        let idx = match Status::ALL[i] {
+            Status::Drafted => 0,
+            Status::Sent => 1,
+            Status::Acknowledged => 2,
+            Status::IdRequested => 3,
+            Status::ChargeQuoted => 4,
+            Status::Fulfilled => 5,
+            Status::Partial => 6,
+            Status::Suppressed => 7,
+            Status::NoRecord => 8,
+            Status::RefusedWithReasons => 9,
+            Status::Refused => 10,
+            Status::ExemptClaimed => 11,
+            Status::Bounced => 12,
+            Status::Relisted => 13,
+            Status::Escalated => 14,
+            Status::Closed => 15,
+            Status::Abandoned => 16,
+        };
+        assert!(!seen[idx]);
+        seen[idx] = true;
+        i += 1;
+    }
+};
+
 /// The ground an entity gave for refusing or for saying the law does not apply. The last 3
 /// follow the Data Rights Protocol's `outside_jurisdiction`, `insuf_verification` and `other`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -230,6 +281,33 @@ pub enum Reason {
     /// Any other ground; the note says what.
     Other,
 }
+
+impl Reason {
+    pub const ALL: [Self; 5] = [
+        Self::NotDirectMarketing,
+        Self::SmallBusiness,
+        Self::OutsideJurisdiction,
+        Self::InsufficientVerification,
+        Self::Other,
+    ];
+}
+
+const _: () = {
+    let mut seen = [false; Reason::ALL.len()];
+    let mut i = 0;
+    while i < Reason::ALL.len() {
+        let idx = match Reason::ALL[i] {
+            Reason::NotDirectMarketing => 0,
+            Reason::SmallBusiness => 1,
+            Reason::OutsideJurisdiction => 2,
+            Reason::InsufficientVerification => 3,
+            Reason::Other => 4,
+        };
+        assert!(!seen[idx]);
+        seen[idx] = true;
+        i += 1;
+    }
+};
 
 /// A request's events that still count, oldest first.
 #[derive(Debug, PartialEq, Eq)]

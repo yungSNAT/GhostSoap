@@ -4,22 +4,27 @@
 
 //! The law table: each lever's legal basis, deadline and charge rule, with citations.
 //!
-//! Every value was read in the primary text on 25 October 2026: the Privacy Act 1988
-//! compilation C2026C00227 (in force from 4 June 2026), the Spam Act 2003 compilation
-//! C2016C00614, the Spam Regulations 2021 (F2021L00285) and the OAIC's APP guidelines
-//! (chapters 7, 12 and 13). Adding a lever needs a `Lever` variant, a row here and a letter;
-//! the match below makes a missing row a compile error.
+//! Every value rests on the primary texts in [`SOURCES`] (including the Privacy Act 1988
+//! compilation C2026C00227, in force from 4 June 2026; Acts Interpretation Act 1901
+//! compilation C2026C00117; Spam Act 2003 compilation C2016C00614; Spam Regulations 2021
+//! F2021L00285; Do Not Call Register Act 2006 compilation C2021C00356; Interactive Gambling Act
+//! 2001 compilation C2024C00646; and the OAIC's APP guidelines, chapters 7, 12 and 13).
+//! Adding a lever needs a `Lever` variant, a row here and a letter; the match below makes a
+//! missing row a compile error.
 
 use serde::{Deserialize, Serialize};
 
 use crate::core::register::Lever;
+use crate::core::tracker::{Reason, Status};
 
 /// The legal texts the table cites, with the version read.
-pub const SOURCES: [&str; 5] = [
+pub const SOURCES: [&str; 7] = [
     "Privacy Act 1988 (Cth), compilation C2026C00227, in force from 4 June 2026",
     "Acts Interpretation Act 1901 (Cth), compilation C2026C00117, in force from 28 March 2026, s 36 (counting periods)",
     "Spam Act 2003 (Cth), compilation C2016C00614",
     "Spam Regulations 2021 (Cth), F2021L00285",
+    "Do Not Call Register Act 2006 (Cth), compilation C2021C00356, in force from 1 September 2021",
+    "Interactive Gambling Act 2001 (Cth), compilation C2024C00646, in force from 14 October 2024",
     "OAIC, Australian Privacy Principles guidelines, chapters 7, 12 and 13, read 25 October 2026",
 ];
 
@@ -190,7 +195,328 @@ pub fn law(lever: Lever) -> Law {
             provision: "Spam Act 2003 s 18; Sch 2 cl 6",
             deadline: Deadline::BusinessDays(5),
             deadline_text: "at the end of the period of 5 business days beginning on the day this email is sent (Spam Act 2003, Schedule 2, clause 6(1)(e))",
-            charge: "Using the unsubscribe address must not require a fee, an account or personal information other than the address itself (Spam Regulations 2021, section 7).",
+            charge: "Using the unsubscribe address must not require a premium service, cost more than the usual cost of using that kind of address via the same communication technology, or require a fee or other charge payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account with the sender, person who caused the message to be sent or authoriser, or personal information other than the address itself (Spam Regulations 2021, section 7).",
         },
+    }
+}
+
+/// One entry in the reply and excuse guide (`ghostsoap law --replies`).
+#[derive(Debug, Clone, Copy)]
+pub struct ReplyGuide {
+    /// `"status"` for a recorded reply status, or `"reason"` for a refusal `--reason`.
+    pub kind: &'static str,
+    /// The state-file kebab-case name (set by `draft`, `sent` or `ghostsoap reply`, such as
+    /// `id-requested` or `small-business`).
+    pub name: &'static str,
+    /// What the reply or ground means in Australian privacy law and GhostSoap.
+    pub meaning: &'static str,
+    /// The legal basis or guideline that applies, if any.
+    pub basis: Option<&'static str>,
+    /// What GhostSoap does and what to check or do next.
+    pub next: &'static str,
+}
+
+/// Reply-guide row for `status`.
+#[allow(clippy::too_many_lines)] // one arm per status; splitting it would only scatter the table
+pub fn status_guide(status: Status) -> ReplyGuide {
+    let (name, meaning, basis, next) = match status {
+        Status::Drafted => (
+            "drafted",
+            "Recorded by `draft`; nothing has been sent yet.",
+            None,
+            "Review and send the draft from your own mailbox, then run `ghostsoap sent <TAG>`; `status` lists it under 'action needed'.",
+        ),
+        Status::Sent => (
+            "sent",
+            "Recorded as sent; no answer has been recorded yet.",
+            Some(
+                "Deadlines run from the recorded send date, never the draft date; under APP 13.4 and APP 13.5, a request to associate a statement follows a correction refusal and its OAIC guide response period runs from the statement request itself when sent as a standalone post-refusal request (or from the recorded correction refusal when `app13-statement` was bundled conditionally with `app13`); statutory periods are counted under Acts Interpretation Act 1901 s 36.",
+            ),
+            "Wait for a reply or record one with `ghostsoap reply <TAG> <status>`; `status` moves it from 'waiting' to 'overdue' once its statutory or OAIC guide date passes (business-day and undated deadlines never become overdue).",
+        ),
+        Status::Acknowledged => (
+            "acknowledged",
+            "The business says it received your request and has not yet given a substantive answer.",
+            Some("Acknowledgement alone does not extend a statutory or OAIC guide period."),
+            "Keep waiting (`status` lists it under 'waiting', then 'overdue' once its statutory or OAIC guide date passes; business-day and undated deadlines never become overdue) and record the substantive answer when it arrives.",
+        ),
+        Status::IdRequested => (
+            "id-requested",
+            "The business asked for proof of identity before acting on your request.",
+            Some(
+                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate minimum details or sighting before document copies).",
+            ),
+            "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in GhostSoap), then record the follow-up outcome.",
+        ),
+        Status::ChargeQuoted => (
+            "charge-quoted",
+            "The business quoted a fee before acting.",
+            Some(
+                "APP 7.7, APP 13.5(b), s 20K(6) and ss 20T(5) and 21V(5) must be free; under Spam Regulations 2021 s 7, using an unsubscribe address cannot require a premium service, cost more than the usual cost of using that kind of address via the same communication technology, or require a fee or other charge payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account with the sender, person who caused the message to be sent or authoriser, or personal information other than the address itself; APP 12.8 and s 21T(6) bar making-request charges and excessive access charges; s 20R(5) is free if no access request was made in the previous 3 months, otherwise s 20R(6) caps any access charge at not excessive and bars making-request charges.",
+            ),
+            "Check the lever's charge rule with `ghostsoap law`: push back on any prohibited charge or excessive access charge, or decide whether to pay.",
+        ),
+        Status::Fulfilled => (
+            "fulfilled",
+            "The business says it did what the request asked.",
+            None,
+            "Check the result (for `app7-source`, record any named upstream source with `--source`); `status` moves it to 'done'.",
+        ),
+        Status::Partial => (
+            "partial",
+            "The business did only part of what the request asked (such as giving access with records missing).",
+            None,
+            "Ask for the missing part or complain ('action needed' in `status`).",
+        ),
+        Status::Suppressed => (
+            "suppressed",
+            "The business says it stopped using or disclosing your information, not that it destroyed or de-identified it.",
+            Some(
+                "Suppression is not erasure: Australian law has no general right to erasure (APP 11.2 is an entity duty, not an individual right).",
+            ),
+            "Counts as 'done' for stop-using requests (`app7-no-marketing`, `app7-no-facilitation`, `spam-unsubscribe`); stays 'action needed' for `app11-destroy`, access or correction.",
+        ),
+        Status::NoRecord => (
+            "no-record",
+            "The business says it holds no personal information about you.",
+            None,
+            "Keep the record (`status` moves it to 'done'); if your details appear there later, draft and send a fresh request (`relisted` applies only after `fulfilled`, `suppressed` or `partial`).",
+        ),
+        Status::RefusedWithReasons => (
+            "refused-with-reasons",
+            "The business refused the request and gave written reasons.",
+            Some(
+                "APP 12.9 (for refusals under APP 12.2 or 12.3, or refusals of the requested access manner) and APP 13.3 (for correction refusals) require written reasons (except to the extent that it would be unreasonable to do so) and complaint options (with separate written-notice rules under Part IIIA for credit requests); APP 13.4 lets you ask to associate a statement if a correction is refused.",
+            ),
+            "Check the ground recorded with `--reason` (see the reason rows), then follow up, complain to the business or escalate ('action needed' in `status`).",
+        ),
+        Status::Refused => (
+            "refused",
+            "The business refused the request without giving written reasons.",
+            Some(
+                "APP 12.9 (for refusals under APP 12.2 or 12.3, or refusals of the requested access manner) and APP 13.3 (for correction refusals) require written reasons (except to the extent that it would be unreasonable to do so) and complaint options (with separate written-notice rules under Part IIIA for credit requests).",
+            ),
+            "Ask for written reasons if required, or complain to the business first ('action needed' in `status`).",
+        ),
+        Status::ExemptClaimed => (
+            "exempt-claimed",
+            "The business claims the Privacy Act or the cited provision does not apply to it.",
+            Some(
+                "See the `--reason` grounds (`small-business`, `not-direct-marketing`, `outside-jurisdiction`) for statutory carve-outs and limits.",
+            ),
+            "Verify whether the claimed exemption holds before accepting it ('action needed' in `status`).",
+        ),
+        Status::Bounced => (
+            "bounced",
+            "The message came back undelivered, so the business never received it.",
+            None,
+            "Only `abandoned` can follow `bounced` on that tag; optionally open the public register issue link (removing anything about you), then check another channel and draft again.",
+        ),
+        Status::Relisted => (
+            "relisted",
+            "After the business recorded `fulfilled`, `suppressed` or `partial` on your request, your information is in use or on show again.",
+            None,
+            "Only allowed after an earlier `fulfilled`, `suppressed` or `partial` record; reopens a `closed` request under 'action needed' to follow up or escalate (otherwise send a fresh request).",
+        ),
+        Status::Escalated => (
+            "escalated",
+            "You recorded a complaint to the business, an external dispute resolution scheme or a regulator.",
+            Some(
+                "Complain to the business first unless the OAIC considers complaining to it was not appropriate (Privacy Act s 40(1A); OAIC guide generally 30 days; ss 20R, 20T, 21T and 21V excepted under s 40(1B)); OAIC guidance advises generally trying a covered recognised EDR scheme such as AFCA or the TIO first (not an unconditional statutory prerequisite, though the OAIC may decline under s 41(1)(dc) and (dd)), and the OAIC may decline complaints made more than 12 months after awareness (s 41(1)(c)); Spam Act breaches go to the ACMA.",
+            ),
+            "Run `ghostsoap export --escalation <TAG>` to build an OAIC bundle (`status` lists it under 'waiting'); record `closed` or another outcome once resolved.",
+        ),
+        Status::Closed => (
+            "closed",
+            "You finished with a request that received an answer (`status` moves it to 'done').",
+            None,
+            "Nothing left to do unless your details reappear after an earlier `fulfilled`, `suppressed` or `partial` answer, in which case record `relisted`; otherwise draft and send a fresh request.",
+        ),
+        Status::Abandoned => (
+            "abandoned",
+            "You gave up on the request without a substantive answer (`status` moves it to 'abandoned').",
+            None,
+            "Nothing left on this tag; use `ghostsoap reply <TAG> --withdraw status` only if recorded by mistake.",
+        ),
+    };
+    ReplyGuide {
+        kind: "status",
+        name,
+        meaning,
+        basis,
+        next,
+    }
+}
+
+/// Reply-guide row for a refusal `reason`.
+pub fn reason_guide(reason: Reason) -> ReplyGuide {
+    let (name, meaning, basis, next) = match reason {
+        Reason::NotDirectMarketing => (
+            "not-direct-marketing",
+            "The business says it does not use or disclose your information for direct marketing.",
+            Some(
+                "APP 7 applies only where information is used or disclosed for direct marketing, and is displaced only to the extent that the Spam Act 2003, Do Not Call Register Act 2006 or Interactive Gambling Act 2001 Part 7B Division 5 applies (APP 7.8).",
+            ),
+            "If it still holds your details for other purposes, APP 12 (access) and APP 13 (correction) can still apply.",
+        ),
+        Reason::SmallBusiness => (
+            "small-business",
+            "The business claims the Privacy Act small business operator exemption (annual turnover A$3 million or less for the previous financial year, s 6D(1), or current year if new, s 6D(2), carrying on no business that is not a small business, s 6D(3)).",
+            Some(
+                "Privacy Act s 6D(4) and (9) exclude a small business from the exemption if it had annual turnover over A$3 million in a relevant prior financial year (s 6D(4)(a)), provides a health service and holds any health information except in an employee record (s 6D(4)(b)), discloses personal information for a benefit, service or advantage or provides a benefit, service or advantage to collect it (s 6D(4)(c) and (d), subject to s 6D(5) to (8) exceptions), is a contracted service provider for a Commonwealth contract or a credit reporting body (s 6D(4)(e) and (f)), or is related to a body corporate that carries on a business that is not a small business (s 6D(9)); separately, s 6E applies the Act to specified acts, practices or activities as if an organisation, and s 6EA allows opt-in.",
+            ),
+            "Check its turnover history, corporate group links, regulated role (s 6D(4) and (9), s 6E, s 6EA) and whether it trades in personal information before accepting the refusal.",
+        ),
+        Reason::OutsideJurisdiction => (
+            "outside-jurisdiction",
+            "The business claims Australian privacy law does not reach it.",
+            Some(
+                "Privacy Act s 5B(1A) and (3) can still reach an overseas organisation that carries on business in Australia.",
+            ),
+            "Check whether the business carries on business in Australia; for overseas sites with no established ABN, use their opt-out form if offered.",
+        ),
+        Reason::InsufficientVerification => (
+            "insufficient-verification",
+            "The business says it could not verify your identity from what you sent.",
+            Some(
+                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate verification); paragraphs 12.18, 12.21, 13.20 and 13.22 (no mandatory form or reason).",
+            ),
+            "Check which identity fields the register lists and reply directly with proportionate verification if you choose to continue.",
+        ),
+        Reason::Other => (
+            "other",
+            "Another ground the business gave (`--note` records its words).",
+            Some(
+                "APP 12.3 lists the 10 statutory refusal grounds for access; the OAIC APP guidelines, paragraphs 12.18, 12.21, 13.20 and 13.22, say an entity cannot mandate a particular form or require you to explain why you are asking.",
+            ),
+            "Check the stated ground against `ghostsoap law`, then follow up, complain to the business or escalate.",
+        ),
+    };
+    ReplyGuide {
+        kind: "reason",
+        name,
+        meaning,
+        basis,
+        next,
+    }
+}
+
+/// All reply statuses and refusal reasons in display order (`ghostsoap law --replies`).
+pub fn reply_guide() -> Vec<ReplyGuide> {
+    Status::ALL
+        .into_iter()
+        .map(status_guide)
+        .chain(Reason::ALL.into_iter().map(reason_guide))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use crate::core::named;
+
+    use super::*;
+
+    #[test]
+    fn reply_guide_covers_every_status_and_reason_by_exact_name() {
+        let rows = reply_guide();
+        assert_eq!(rows.len(), Status::ALL.len() + Reason::ALL.len());
+        let unique: BTreeSet<&str> = rows.iter().map(|r| r.name).collect();
+        assert_eq!(unique.len(), rows.len());
+        for status in Status::ALL {
+            let row = status_guide(status);
+            assert_eq!(row.kind, "status");
+            assert_eq!(row.name, named(status));
+            assert!(!row.meaning.is_empty());
+            assert!(!row.next.is_empty());
+        }
+        for reason in Reason::ALL {
+            let row = reason_guide(reason);
+            assert_eq!(row.kind, "reason");
+            assert_eq!(row.name, named(reason));
+            assert!(!row.meaning.is_empty());
+            assert!(row.basis.is_some());
+            assert!(!row.next.is_empty());
+        }
+        assert!(
+            status_guide(Status::NoRecord)
+                .next
+                .contains("fresh request")
+        );
+        assert!(status_guide(Status::Closed).next.contains("fulfilled"));
+    }
+
+    #[test]
+    fn reply_guide_and_sources_reflect_verified_australian_provisions() {
+        for (status, basis_needle) in [
+            (Status::Sent, "APP 13.4"),
+            (Status::Sent, "from the statement request itself"),
+            (Status::Sent, "standalone post-refusal request"),
+            (Status::Sent, "bundled conditionally with `app13`"),
+            (Status::IdRequested, "an APP entity must be satisfied"),
+            (Status::IdRequested, "access or correction request"),
+            (
+                Status::ChargeQuoted,
+                "usual cost of using that kind of address",
+            ),
+            (Status::Refused, "APP 12.2 or 12.3"),
+            (Status::Refused, "APP 13.3"),
+            (Status::Escalated, "was not appropriate"),
+            (
+                Status::Escalated,
+                "not an unconditional statutory prerequisite",
+            ),
+        ] {
+            let basis = status_guide(status).basis.unwrap();
+            assert!(basis.contains(basis_needle), "{status:?}: {basis}");
+        }
+        for status in [Status::Sent, Status::Acknowledged] {
+            assert!(status_guide(status).next.contains("never become overdue"));
+        }
+        for (reason, basis_needle) in [
+            (Reason::NotDirectMarketing, "only to the extent that"),
+            (Reason::Other, "OAIC APP guidelines, paragraphs 12.18"),
+            (
+                Reason::InsufficientVerification,
+                "access or correction request",
+            ),
+            (Reason::SmallBusiness, "from the exemption"),
+            (Reason::SmallBusiness, "s 6D(9)"),
+        ] {
+            let basis = reason_guide(reason).basis.unwrap();
+            assert!(basis.contains(basis_needle), "{reason:?}: {basis}");
+        }
+        assert!(SOURCES.iter().any(|s| s.contains("C2021C00356")));
+        assert!(SOURCES.iter().any(|s| s.contains("C2024C00646")));
+    }
+
+    #[test]
+    fn spam_charge_and_small_business_wording_match_statute() {
+        for text in [
+            law(Lever::SpamUnsubscribe).charge,
+            status_guide(Status::ChargeQuoted).basis.unwrap(),
+        ] {
+            for needle in [
+                "usual cost of using that kind of address via the same communication technology",
+                "fee or other charge",
+                "with the sender, person who caused the message to be sent or authoriser",
+            ] {
+                assert!(text.contains(needle), "{text}");
+            }
+        }
+        let small = reason_guide(Reason::SmallBusiness);
+        assert!(small.meaning.contains("previous financial year"));
+        assert!(small.meaning.contains("s 6D(3)"));
+        let basis = small.basis.unwrap();
+        for needle in [
+            "except in an employee record",
+            "provides a benefit, service or advantage to collect",
+            "body corporate that carries on a business that is not a small business",
+            "s 6E applies the Act",
+            "s 6EA",
+        ] {
+            assert!(basis.contains(needle), "{basis}");
+        }
     }
 }

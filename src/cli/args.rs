@@ -125,11 +125,16 @@ pub enum Command {
     /// It lists every item with your progress, kept in your encrypted state. Mark an item
     /// with `done`, `not-for-me` or `clear`. Nothing is submitted for you.
     Checklist(ChecklistArgs),
-    /// Show the law table: each lever's legal basis, deadline and charge rule.
+    /// Show the law table: each lever's legal basis, deadline and charge rule, or
+    /// `--replies` for what each recorded reply or refusal reason means.
     Law {
         /// Print JSON for scripts and AI agents.
         #[arg(long)]
         json: bool,
+        /// Show what each reply status and refusal reason means under Australian law, and
+        /// what to do next.
+        #[arg(long)]
+        replies: bool,
     },
     /// Warn about legal claims the law table does not support, in an edited draft or your
     /// own words. It never blocks, and no flag does not mean the text is sound.
