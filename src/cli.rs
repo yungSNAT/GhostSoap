@@ -160,11 +160,12 @@ pub fn run(cli: Cli) -> ExitCode {
             passphrase_stdin,
         }) => status(due, passphrase_stdin),
         Some(Command::Checklist(args)) => checklist(&args),
-        Some(Command::Law { json }) => {
-            if json {
-                show_law_json();
-            } else {
-                show_law();
+        Some(Command::Law { json, replies }) => {
+            match (replies, json) {
+                (false, false) => show_law(),
+                (false, true) => show_law_json(),
+                (true, false) => show_law_replies(),
+                (true, true) => show_law_replies_json(),
             }
             Ok(())
         }
@@ -306,6 +307,45 @@ fn show_law_json() {
             "levers": levers,
             "sources": law::SOURCES,
             "status": { "read": law::STATUS_READ, "lines": law::STATUS },
+            "notice": LEGAL_NOTICE,
+        })
+    );
+}
+
+fn show_law_replies() {
+    for row in law::reply_guide() {
+        println!("{} ({}): {}", row.name, row.kind, row.meaning);
+        if let Some(basis) = row.basis {
+            println!("    basis: {basis}");
+        }
+        println!("    next: {}", row.next);
+    }
+    println!();
+    println!("Sources:");
+    for source in law::SOURCES {
+        println!("    {source}");
+    }
+    println!("{LEGAL_NOTICE}");
+}
+
+fn show_law_replies_json() {
+    let replies: Vec<Value> = law::reply_guide()
+        .into_iter()
+        .map(|row| {
+            json!({
+                "name": row.name,
+                "kind": row.kind,
+                "meaning": row.meaning,
+                "basis": row.basis,
+                "next": row.next,
+            })
+        })
+        .collect();
+    println!(
+        "{}",
+        json!({
+            "replies": replies,
+            "sources": law::SOURCES,
             "notice": LEGAL_NOTICE,
         })
     );

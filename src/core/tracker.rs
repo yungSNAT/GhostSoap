@@ -213,6 +213,28 @@ pub enum Status {
     Abandoned,
 }
 
+impl Status {
+    pub const ALL: [Self; 17] = [
+        Self::Drafted,
+        Self::Sent,
+        Self::Acknowledged,
+        Self::IdRequested,
+        Self::ChargeQuoted,
+        Self::Fulfilled,
+        Self::Partial,
+        Self::Suppressed,
+        Self::NoRecord,
+        Self::RefusedWithReasons,
+        Self::Refused,
+        Self::ExemptClaimed,
+        Self::Bounced,
+        Self::Relisted,
+        Self::Escalated,
+        Self::Closed,
+        Self::Abandoned,
+    ];
+}
+
 /// The ground an entity gave for refusing or for saying the law does not apply. The last 3
 /// follow the Data Rights Protocol's `outside_jurisdiction`, `insuf_verification` and `other`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -229,6 +251,16 @@ pub enum Reason {
     InsufficientVerification,
     /// Any other ground; the note says what.
     Other,
+}
+
+impl Reason {
+    pub const ALL: [Self; 5] = [
+        Self::NotDirectMarketing,
+        Self::SmallBusiness,
+        Self::OutsideJurisdiction,
+        Self::InsufficientVerification,
+        Self::Other,
+    ];
 }
 
 /// A request's events that still count, oldest first.

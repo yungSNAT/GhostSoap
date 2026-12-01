@@ -60,6 +60,7 @@ ghostsoap audit --list                           # verify the SHA-256 hash-chain
 ghostsoap export                                 # plaintext backup + SHA-256 manifest (or --escalation TAG)
 ghostsoap forget                                 # delete your profile, records and drafts
 ghostsoap law                                    # each request's legal basis and deadline
+ghostsoap law --replies                          # what each reply or refusal reason means
 ghostsoap checklist --next                       # the next data hygiene step, with its official page
 ghostsoap completions bash                       # shell completions (bash, zsh, fish, powershell or elvish)
 ```
@@ -82,7 +83,7 @@ If you edit a draft or write your own words, `ghostsoap check <file>` warns of c
 
 ## What replies mean
 
-GhostSoap does not read your mailbox: you record each answer with `ghostsoap reply <tag> <answer>`, and `ghostsoap status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):
+GhostSoap is draft-only by design: it never reads your mailbox, sends replies or chases businesses for you. You review and send each letter from your own mailbox, record each answer with `ghostsoap reply <tag> <answer>`, and `ghostsoap status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):
 
 | State | Answers that put a request there |
 | --- | --- |
@@ -92,7 +93,24 @@ GhostSoap does not read your mailbox: you record each answer with `ghostsoap rep
 | Needed | Everything else: `drafted`, `id-requested`, `charge-quoted`, `partial`, `refused`, `refused-with-reasons`, `exempt-claimed`, `bounced`, `relisted`, and `suppressed` on any other request: you send, answer, complain or close it |
 | Abandoned | `abandoned` |
 
-The deadline comes from the law table in [`src/core/law.rs`](src/core/law.rs), the same one `ghostsoap law` prints. It is a fixed number of days where the Act sets one (10 days for credit reporting access, 30 days for a credit reporting correction), 'a reasonable period' with the OAIC's 30-day guide for most APP requests, business days for a spam unsubscribe, and none where the law sets no time (APP 11.2 and APP 13.2). For a credit correction, a longer period you agreed in writing (`ghostsoap reply --agreed-until`) replaces the statutory date. Overdue is worked out from the date each time and never stored. A request with no day count, or counted in business days, is never marked overdue. `suppressed` means the business says it stopped using the information, not that it destroyed it. `ghostsoap reply --help` lists every answer you can record.
+The deadline comes from the law table in [`src/core/law.rs`](src/core/law.rs), the same one `ghostsoap law` prints. It is a fixed number of days where the Act sets one (10 days for credit reporting access, 30 days for a credit reporting correction), 'a reasonable period' with the OAIC's 30-day guide for most APP requests, business days for a spam unsubscribe, and none where the law sets no time (APP 11.2 and APP 13.2). For a credit correction, a longer period you agreed in writing (`ghostsoap reply --agreed-until`) replaces the statutory date. Overdue is worked out from the date each time and never stored. A request with no day count, or counted in business days, is never marked overdue. `suppressed` means the business says it stopped using the information, not that it destroyed it.
+
+### Common replies and excuses
+
+| Reply or `--reason` | What it means under Australian law | What to check or do next |
+| --- | --- | --- |
+| `id-requested` / `--reason insufficient-verification` | Businesses must verify your identity before giving access (OAIC APP guidelines, paragraphs 12.15 and 12.17), using proportionate details or sighting rather than demanding unnecessary document copies | Check what details the register expects; GhostSoap never stores Medicare, passport or licence numbers |
+| `charge-quoted` | APP 7, APP 13, s 20K and Spam Act requests are free; APP 12 access requests are free to make, with any access charge capped at not excessive (APP 12.8); s 20R credit access is free once every 3 months (s 20R(5)) | Compare the quote against `ghostsoap law` and dispute any fee on a free lever or an excessive access charge |
+| `--reason not-direct-marketing` | APP 7 applies only to direct marketing and yields where the Spam Act, Do Not Call Register Act or Interactive Gambling Act applies (APP 7.8) | If the business holds your details for other purposes, APP 12 (access) and APP 13 (correction) can still apply |
+| `--reason small-business` | Privacy Act s 6D(4)(c) and (d) excludes a small business (turnover under A$3 million) if it discloses personal information for a benefit, service or advantage, or provides one to collect it (subject to s 6D(5) to (8)) | Check whether it trades in personal information before accepting the exemption |
+| `--reason outside-jurisdiction` | Privacy Act s 5B(1A) and (3) can still reach an overseas business that carries on business in Australia | Check for an Australian link; for overseas sites with no established ABN, use their opt-out form if offered |
+| `refused` / `refused-with-reasons` / `exempt-claimed` | Refusing APP 12 access requires written reasons and complaint options (APP 12.9); APP 12 and 13 set no mandatory form (OAIC paragraphs 12.18, 12.21, 13.20, 13.22) | Check the stated ground against `ghostsoap law`, follow up or complain |
+| `suppressed` | The business stopped using or disclosing your details, not that it destroyed them | Done for stop-using requests; stays 'action needed' for `app11-destroy`, access or correction |
+| `partial` / `relisted` | Only part of the request was met, or your details reappeared after earlier action | Follow up on the missing part or escalate |
+| `bounced` | Message undelivered; `reply` prints a public register issue link with no personal details | Can only be marked `abandoned` on that tag; draft again to another channel if available |
+| `escalated` | Recorded complaint; complain to the business first (OAIC guide generally 30 days under s 40(1A), ss 20R, 20T, 21T and 21V excepted under s 40(1B)), then a recognised EDR scheme (AFCA or TIO), then OAIC within 12 months (s 41(1)(c)) or ACMA for spam | Run `ghostsoap export --escalation <TAG>` to build an OAIC bundle |
+
+Run `ghostsoap law --replies` (or `--json`) for the full reply guide with statutory citations, and `ghostsoap reply --help` for every status and reason.
 
 ## With an AI agent
 

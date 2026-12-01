@@ -398,6 +398,43 @@ fn law_json_covers_every_lever_with_the_notice() {
 }
 
 #[test]
+fn law_replies_json_covers_every_reply_and_reason_with_the_notice() {
+    let guide = json_of(&["law", "--replies", "--json"]);
+    let replies = guide["replies"].as_array().expect("replies");
+    assert_eq!(replies.len(), 22);
+    for (name, kind, basis_needle) in [
+        ("id-requested", "status", Some("12.15")),
+        ("charge-quoted", "status", Some("APP 12.8")),
+        ("suppressed", "status", Some("Suppression is not erasure")),
+        ("small-business", "reason", Some("s 6D(4)(c) and (d)")),
+        ("not-direct-marketing", "reason", Some("APP 7.8")),
+        ("outside-jurisdiction", "reason", Some("s 5B(1A)")),
+        ("bounced", "status", None),
+    ] {
+        let row = replies
+            .iter()
+            .find(|r| r["name"] == name && r["kind"] == kind)
+            .expect("reply row");
+        assert!(row["meaning"].as_str().is_some_and(|s| !s.is_empty()));
+        assert!(row["next"].as_str().is_some_and(|s| !s.is_empty()));
+        match basis_needle {
+            Some(needle) => assert!(
+                row["basis"].as_str().is_some_and(|b| b.contains(needle)),
+                "{name}: {row}"
+            ),
+            None => assert!(row["basis"].is_null(), "{name}: {row}"),
+        }
+    }
+    assert!(!guide["sources"].as_array().expect("sources").is_empty());
+    assert!(
+        guide["notice"]
+            .as_str()
+            .expect("notice")
+            .contains("not legal advice")
+    );
+}
+
+#[test]
 fn plan_json_keeps_the_overseas_caveat_of_the_text_output() {
     let plan = json_of(&["plan", "--entry", "infotracer-au", "--json"]);
     let note = plan["steps"][0]["note"].as_str().expect("note");
@@ -476,6 +513,7 @@ fn a_reader_that_stops_early_is_not_an_error() {
     drop(reader);
     for args in [
         &["law"][..],
+        &["law", "--replies"][..],
         &["plan", "--pack", "start-here"],
         &["completions", "bash"],
     ] {

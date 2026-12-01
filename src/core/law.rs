@@ -13,6 +13,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::core::register::Lever;
+use crate::core::tracker::{Reason, Status};
 
 /// The legal texts the table cites, with the version read.
 pub const SOURCES: [&str; 5] = [
@@ -192,5 +193,242 @@ pub fn law(lever: Lever) -> Law {
             deadline_text: "at the end of the period of 5 business days beginning on the day this email is sent (Spam Act 2003, Schedule 2, clause 6(1)(e))",
             charge: "Using the unsubscribe address must not require a fee, an account or personal information other than the address itself (Spam Regulations 2021, section 7).",
         },
+    }
+}
+
+/// One entry in the reply and excuse guide (`ghostsoap law --replies`).
+#[derive(Debug, Clone, Copy)]
+pub struct ReplyGuide {
+    /// `"status"` for a recorded reply status, or `"reason"` for a refusal `--reason`.
+    pub kind: &'static str,
+    /// What `ghostsoap reply` calls it (such as `id-requested` or `small-business`).
+    pub name: &'static str,
+    /// What the reply or ground means in Australian privacy law and GhostSoap.
+    pub meaning: &'static str,
+    /// The legal basis or guideline that applies, if any.
+    pub basis: Option<&'static str>,
+    /// What GhostSoap does and what to check or do next.
+    pub next: &'static str,
+}
+
+/// Reply-guide row for `status`.
+#[allow(clippy::too_many_lines)] // one arm per status; splitting it would only scatter the table
+pub fn status_guide(status: Status) -> ReplyGuide {
+    let (name, meaning, basis, next) = match status {
+        Status::Drafted => (
+            "drafted",
+            "Recorded by `draft`; nothing has been sent yet.",
+            None,
+            "Review and send the draft from your own mailbox, then run `ghostsoap sent <TAG>`; `status` lists it under 'action needed'.",
+        ),
+        Status::Sent => (
+            "sent",
+            "Recorded as sent; no answer has been recorded yet.",
+            Some(
+                "Deadlines run from the recorded send date, never the draft date; statutory periods are counted under Acts Interpretation Act 1901 s 36.",
+            ),
+            "Wait for a reply or record one with `ghostsoap reply <TAG> <status>`; `status` moves it from 'waiting' to 'overdue' once its statutory or OAIC guide date passes.",
+        ),
+        Status::Acknowledged => (
+            "acknowledged",
+            "The business says it received your request and has not yet given a substantive answer.",
+            Some("Acknowledgement alone does not extend a statutory or OAIC guide period."),
+            "Keep waiting (`status` lists it under 'waiting', then 'overdue' once the due date passes) and record the substantive answer when it arrives.",
+        ),
+        Status::IdRequested => (
+            "id-requested",
+            "The business asked for proof of identity before acting on your request.",
+            Some(
+                "OAIC APP guidelines, paragraphs 12.15 and 12.17 (verify identity proportionately using the minimum details needed or sighting before document copies).",
+            ),
+            "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in GhostSoap), then record the follow-up outcome.",
+        ),
+        Status::ChargeQuoted => (
+            "charge-quoted",
+            "The business quoted a fee before acting.",
+            Some(
+                "APP 7.7, APP 13.5(b), s 20K(6), ss 20T(5) and 21V(5), and Spam Regulations 2021 s 7 must be free; APP 12.8 and s 21T(6) bar making-request charges and excessive access charges; s 20R(5) and (6) is free if no access request was made in the previous 3 months.",
+            ),
+            "Check the lever's charge rule with `ghostsoap law`: push back on any charge for a free lever or an excessive access charge, or decide whether to pay.",
+        ),
+        Status::Fulfilled => (
+            "fulfilled",
+            "The business says it did what the request asked.",
+            None,
+            "Check the result (for `app7-source`, record any named upstream source with `--source`); `status` moves it to 'done'.",
+        ),
+        Status::Partial => (
+            "partial",
+            "The business did only part of what the request asked (such as giving access with records missing).",
+            None,
+            "Ask for the missing part or complain ('action needed' in `status`).",
+        ),
+        Status::Suppressed => (
+            "suppressed",
+            "The business says it stopped using or disclosing your information, not that it destroyed or de-identified it.",
+            Some(
+                "Suppression is not erasure: Australian law has no general right to erasure (APP 11.2 is an entity duty, not an individual right).",
+            ),
+            "Counts as 'done' for stop-using requests (`app7-no-marketing`, `app7-no-facilitation`, `spam-unsubscribe`); stays 'action needed' for `app11-destroy`, access or correction.",
+        ),
+        Status::NoRecord => (
+            "no-record",
+            "The business says it holds no personal information about you.",
+            None,
+            "Keep the record (`status` moves it to 'done'); if your details appear there later, record `relisted`.",
+        ),
+        Status::RefusedWithReasons => (
+            "refused-with-reasons",
+            "The business refused the request and gave written reasons.",
+            Some(
+                "APP 12.9 requires written reasons and complaint options when refusing access; APP 13.4 lets you ask to associate a statement if a correction is refused.",
+            ),
+            "Check the ground recorded with `--reason` (see the reason rows), then follow up, complain to the business or escalate ('action needed' in `status`).",
+        ),
+        Status::Refused => (
+            "refused",
+            "The business refused the request without giving written reasons.",
+            Some(
+                "APP 12.9 requires written reasons and complaint options when refusing access under APP 12.3.",
+            ),
+            "Ask for written reasons if required, or complain to the business first ('action needed' in `status`).",
+        ),
+        Status::ExemptClaimed => (
+            "exempt-claimed",
+            "The business claims the Privacy Act or the cited provision does not apply to it.",
+            Some(
+                "See the `--reason` grounds (`small-business`, `not-direct-marketing`, `outside-jurisdiction`) for statutory carve-outs and limits.",
+            ),
+            "Verify whether the claimed exemption holds before accepting it ('action needed' in `status`).",
+        ),
+        Status::Bounced => (
+            "bounced",
+            "The message came back undelivered, so the business never received it.",
+            None,
+            "Only `abandoned` can follow `bounced` on that tag; optionally open the public register issue link (removing anything about you), then check another channel and draft again.",
+        ),
+        Status::Relisted => (
+            "relisted",
+            "After the business previously acted on your request, your information is in use or on show again.",
+            None,
+            "Reopens a `closed` request under 'action needed'; follow up with the business or escalate.",
+        ),
+        Status::Escalated => (
+            "escalated",
+            "You recorded a complaint to the business, an external dispute resolution scheme or a regulator.",
+            Some(
+                "Complain to the business first (OAIC guide generally 30 days, Privacy Act s 40(1A); ss 20R, 20T, 21T and 21V excepted under s 40(1B)), then a recognised scheme such as AFCA or the TIO, then the OAIC within 12 months (s 41(1)(c)), or the ACMA for Spam Act breaches.",
+            ),
+            "Run `ghostsoap export --escalation <TAG>` to build an OAIC bundle (`status` lists it under 'waiting'); record `closed` or another outcome once resolved.",
+        ),
+        Status::Closed => (
+            "closed",
+            "You finished with a request that received an answer (`status` moves it to 'done').",
+            None,
+            "Nothing left to do unless your details reappear later, in which case record `relisted`.",
+        ),
+        Status::Abandoned => (
+            "abandoned",
+            "You gave up on the request without a substantive answer (`status` moves it to 'abandoned').",
+            None,
+            "Nothing left on this tag; use `ghostsoap reply <TAG> --withdraw status` only if recorded by mistake.",
+        ),
+    };
+    ReplyGuide {
+        kind: "status",
+        name,
+        meaning,
+        basis,
+        next,
+    }
+}
+
+/// Reply-guide row for a refusal `reason`.
+pub fn reason_guide(reason: Reason) -> ReplyGuide {
+    let (name, meaning, basis, next) = match reason {
+        Reason::NotDirectMarketing => (
+            "not-direct-marketing",
+            "The business says it does not use or disclose your information for direct marketing.",
+            Some(
+                "APP 7 applies only where information is used or disclosed for direct marketing, and is displaced where the Spam Act 2003, Do Not Call Register Act 2006 or Interactive Gambling Act 2001 applies (APP 7.8).",
+            ),
+            "If it still holds your details for other purposes, APP 12 (access) and APP 13 (correction) can still apply.",
+        ),
+        Reason::SmallBusiness => (
+            "small-business",
+            "The business claims the Privacy Act small business operator exemption (annual turnover A$3 million or less).",
+            Some(
+                "Privacy Act s 6D(4)(c) and (d) excludes an entity that discloses personal information for a benefit, service or advantage, or provides one to collect it (subject to s 6D(5) to (8) exceptions).",
+            ),
+            "Check whether it trades in personal information or falls within s 6D(4) before accepting the refusal.",
+        ),
+        Reason::OutsideJurisdiction => (
+            "outside-jurisdiction",
+            "The business claims Australian privacy law does not reach it.",
+            Some(
+                "Privacy Act s 5B(1A) and (3) can still reach an overseas organisation that carries on business in Australia.",
+            ),
+            "Check whether the business carries on business in Australia; for overseas sites with no established ABN, use their opt-out form if offered.",
+        ),
+        Reason::InsufficientVerification => (
+            "insufficient-verification",
+            "The business says it could not verify your identity from what you sent.",
+            Some(
+                "OAIC APP guidelines, paragraphs 12.15 and 12.17 (proportionate verification); paragraphs 12.18, 12.21, 13.20 and 13.22 (no mandatory form or reason).",
+            ),
+            "Check which identity fields the register lists and reply directly with proportionate verification if you choose to continue.",
+        ),
+        Reason::Other => (
+            "other",
+            "Another ground the business gave (`--note` records its words).",
+            Some(
+                "APP 12.3 lists the 10 statutory refusal grounds for access; APP 12.18, 12.21, 13.20 and 13.22 say an entity cannot mandate a particular form or require you to explain why you are asking.",
+            ),
+            "Check the stated ground against `ghostsoap law`, then follow up, complain to the business or escalate.",
+        ),
+    };
+    ReplyGuide {
+        kind: "reason",
+        name,
+        meaning,
+        basis,
+        next,
+    }
+}
+
+/// All reply statuses and refusal reasons in display order (`ghostsoap law --replies`).
+pub fn reply_guide() -> Vec<ReplyGuide> {
+    Status::ALL
+        .into_iter()
+        .map(status_guide)
+        .chain(Reason::ALL.into_iter().map(reason_guide))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::core::named;
+
+    use super::*;
+
+    #[test]
+    fn reply_guide_covers_every_status_and_reason_by_exact_name() {
+        let rows = reply_guide();
+        assert_eq!(rows.len(), Status::ALL.len() + Reason::ALL.len());
+        for status in Status::ALL {
+            let row = status_guide(status);
+            assert_eq!(row.kind, "status");
+            assert_eq!(row.name, named(status));
+            assert!(!row.meaning.is_empty());
+            assert!(!row.next.is_empty());
+        }
+        for reason in Reason::ALL {
+            let row = reason_guide(reason);
+            assert_eq!(row.kind, "reason");
+            assert_eq!(row.name, named(reason));
+            assert!(!row.meaning.is_empty());
+            assert!(row.basis.is_some());
+            assert!(!row.next.is_empty());
+        }
     }
 }

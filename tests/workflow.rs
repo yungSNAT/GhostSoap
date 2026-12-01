@@ -490,6 +490,29 @@ fn law_lists_every_lever_with_its_sources() {
 }
 
 #[test]
+fn law_replies_prints_each_status_and_reason_with_sources() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = ghostsoap(tmp.path(), &["law", "--replies"], "");
+    assert_eq!(out.status.code(), Some(0));
+    let stdout = text(&out.stdout);
+    for needle in [
+        "id-requested (status):",
+        "charge-quoted (status):",
+        "suppressed (status):",
+        "bounced (status):",
+        "small-business (reason):",
+        "not-direct-marketing (reason):",
+        "outside-jurisdiction (reason):",
+        "insufficient-verification (reason):",
+        "Sources:",
+        "Privacy Act 1988 (Cth), compilation C2026C00227",
+        "not legal advice.",
+    ] {
+        assert!(stdout.contains(needle), "missing {needle:?}");
+    }
+}
+
+#[test]
 fn status_with_nothing_recorded_says_so_rather_than_showing_clear_counts() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
