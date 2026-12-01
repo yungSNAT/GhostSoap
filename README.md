@@ -13,7 +13,7 @@
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/GhostSoap.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/GhostSoap)<br>
 [![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/) [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences)
 
-[Web page](https://yungsnat.github.io/GhostSoap/) · [Install](#install) · [Use](#use) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
+[Web page](https://yungsnat.github.io/GhostSoap/) · [Install](#install) · [Use](#use) · [What replies mean](#what-replies-mean) · [With an AI agent](#with-an-ai-agent) · [Safety](#safety) · [What leaves your machine](#what-leaves-your-machine) · [When to choose something else](#when-to-choose-something-else) · [Development](#development) · [Credits](#credits) · [Licences](#licences)
 
 </div>
 
@@ -28,11 +28,11 @@ GhostSoap is a free, local-first tool that helps people in Australia reclaim the
 There is no prebuilt download yet, so you need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/). This builds GhostSoap and shows what it would send. It needs none of your details and sends nothing.
 
 ```bash
-git clone https://github.com/yungSNAT/GhostSoap
-cd GhostSoap
-cargo install --locked --path .
+cargo install --git https://github.com/yungSNAT/GhostSoap ghostsoap --locked
 ghostsoap plan --pack start-here
 ```
+
+That installs the latest commit on the default branch. To build from a clone instead, run `git clone https://github.com/yungSNAT/GhostSoap`, then `cargo install --locked --path .` inside it.
 
 You should see a list of businesses, each with how to contact it and what would be asked, starting with:
 
@@ -79,6 +79,20 @@ Drafts default to `.eml` files (`X-Unsent: 1`, sanitised RFC 5322 headers) your 
 `ghostsoap checklist` lists data hygiene steps that letters do not cover, such as a breach check, your credit reports, a credit ban after fraud, the Do Not Call Register, a silent number and silent enrolment, each linked to its official page with the day the page was checked. `--next` shows the next step in full. Your progress is kept in your encrypted state: `ghostsoap checklist done breach-check` marks a step done (`--on` gives another day), `not-for-me` marks one that does not apply to you and `clear` removes a mark. A step marked done comes back as 'check again' once its re-check interval has passed. `--no-passphrase` lists the steps without your progress. GhostSoap submits nothing for you.
 
 If you edit a draft or write your own words, `ghostsoap check <file>` warns of claims the law table does not support: a sentence that holds a word for erasing and a legal source or a word of duty, the GDPR, California's privacy law, foreign article numbers and time periods written as a number and a unit. A flag may be harmless. To check `--detail` text, save it to a file first. The check matches words and never stops you sending. It passes the law table's own wording wherever it appears, even where that row does not apply to the business you are writing to, and it refuses a file it cannot match, with the same warnings: an empty file, HTML, or a base64 or quoted-printable mail body. No warning does not mean a letter is accurate or legally sound, and the check is not legal advice.
+
+## What replies mean
+
+GhostSoap does not read your mailbox: you record each answer with `ghostsoap reply <tag> <answer>`, and `ghostsoap status` then lists what to do next. It sorts each request into one of 5 states (`action` in [`src/core/tracker/reply.rs`](src/core/tracker/reply.rs)):
+
+| State | Answers that put a request there |
+| --- | --- |
+| Overdue | `sent` or `acknowledged`, and the deadline has passed |
+| Waiting | `sent` or `acknowledged` before the deadline; `escalated` |
+| Done | `fulfilled`, `no-record`, `closed`; `suppressed` on a stop-using request (marketing, other marketers, spam unsubscribe) |
+| Needed | Everything else: `drafted`, `id-requested`, `charge-quoted`, `partial`, `refused`, `refused-with-reasons`, `exempt-claimed`, `bounced`, `relisted`, and `suppressed` on any other request: you send, answer, complain or close it |
+| Abandoned | `abandoned` |
+
+The deadline comes from the law table in [`src/core/law.rs`](src/core/law.rs), the same one `ghostsoap law` prints. It is a fixed number of days where the Act sets one (10 days for credit reporting access, 30 days for a credit reporting correction), 'a reasonable period' with the OAIC's 30-day guide for most APP requests, business days for a spam unsubscribe, and none where the law sets no time (APP 11.2 and APP 13.2). For a credit correction, a longer period you agreed in writing (`ghostsoap reply --agreed-until`) replaces the statutory date. Overdue is worked out from the date each time and never stored. A request with no day count, or counted in business days, is never marked overdue. `suppressed` means the business says it stopped using the information, not that it destroyed it. `ghostsoap reply --help` lists every answer you can record.
 
 ## With an AI agent
 
