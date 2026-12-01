@@ -1,1 +1,4 @@
 /target
+# The PDF font's sources (fonts/build.py).
+/fonts/NotoSans.ttf
+/fonts/NotoSansSC.ttf

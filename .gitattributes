@@ -3,3 +3,5 @@
 LICENSE text eol=lf
 # Generated and compared byte for byte by an xtask test.
 site/register.html text eol=lf
+# The PDF font is embedded byte for byte.
+*.ttf binary
