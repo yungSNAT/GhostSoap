@@ -403,12 +403,19 @@ fn law_replies_json_covers_every_reply_and_reason_with_the_notice() {
     let replies = guide["replies"].as_array().expect("replies");
     assert_eq!(replies.len(), 22);
     for (name, kind, basis_needle) in [
-        ("id-requested", "status", Some("12.15")),
-        ("charge-quoted", "status", Some("APP 12.8")),
+        ("id-requested", "status", Some("13.23")),
+        ("charge-quoted", "status", Some("s 20R(6)")),
         ("suppressed", "status", Some("Suppression is not erasure")),
-        ("small-business", "reason", Some("s 6D(4)(c) and (d)")),
-        ("not-direct-marketing", "reason", Some("APP 7.8")),
+        ("refused-with-reasons", "status", Some("APP 13.3")),
+        ("escalated", "status", Some("may decline")),
+        ("small-business", "reason", Some("from the exemption")),
+        ("not-direct-marketing", "reason", Some("Part 7B Division 5")),
         ("outside-jurisdiction", "reason", Some("s 5B(1A)")),
+        (
+            "other",
+            "reason",
+            Some("OAIC APP guidelines, paragraphs 12.18"),
+        ),
         ("bounced", "status", None),
     ] {
         let row = replies
