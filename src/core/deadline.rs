@@ -59,11 +59,14 @@ pub fn past_weekend(day: Date) -> Date {
 }
 
 /// When `request`, one of `message`'s, is due. Its period starts on the send date in effect,
-/// except APP 13.4's statement, whose period starts at the latest refusal in effect on the
-/// message's APP 13 correction, unless a later answer there says the correction was made.
-/// A statutory date is the latest longer period in effect that the user agreed to, if any.
+/// except APP 13.4's statement when bundled conditionally with an APP 13 correction on the
+/// same message, whose period starts at the latest refusal in effect on that correction unless
+/// a later answer there says the correction was made. A statutory date is the latest longer
+/// period in effect that the user agreed to, if any.
 pub fn due(message: &Message, request: &Request) -> Due {
-    let start = if request.lever == Lever::App13Statement {
+    let bundled_statement = request.lever == Lever::App13Statement
+        && message.requests.iter().any(|r| r.lever == Lever::App13);
+    let start = if bundled_statement {
         correction_refused(message)
     } else {
         message.sent().map(|send| send.on)
@@ -281,6 +284,11 @@ mod tests {
             "the correction was made"
         );
         let alone = letter(&[Lever::App13Statement], Some(day(11, 2)));
-        assert_eq!(due_of(&alone, Lever::App13Statement), Due::None);
+        assert_eq!(
+            due_of(&alone, Lever::App13Statement),
+            Due::Guide(day(12, 2))
+        );
+        let unsent_alone = letter(&[Lever::App13Statement], None);
+        assert_eq!(due_of(&unsent_alone, Lever::App13Statement), Due::None);
     }
 }

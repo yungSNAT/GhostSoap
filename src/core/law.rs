@@ -195,7 +195,7 @@ pub fn law(lever: Lever) -> Law {
             provision: "Spam Act 2003 s 18; Sch 2 cl 6",
             deadline: Deadline::BusinessDays(5),
             deadline_text: "at the end of the period of 5 business days beginning on the day this email is sent (Spam Act 2003, Schedule 2, clause 6(1)(e))",
-            charge: "Using the unsubscribe address must not require a premium service, cost more than the usual cost of using that kind of address, or require a fee payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account or personal information other than the address itself (Spam Regulations 2021, section 7).",
+            charge: "Using the unsubscribe address must not require a premium service, cost more than the usual cost of using that kind of address via the same communication technology, or require a fee or other charge payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account with the sender, person who caused the message to be sent or authoriser, or personal information other than the address itself (Spam Regulations 2021, section 7).",
         },
     }
 }
@@ -230,7 +230,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             "sent",
             "Recorded as sent; no answer has been recorded yet.",
             Some(
-                "Deadlines run from the recorded send date, never the draft date; under APP 13.4 and APP 13.5, a request to associate a statement follows a correction refusal and its response period runs from the statement request itself (if `app13-statement` was sent conditionally in the same letter as `app13`, `status` dates it from the recorded correction refusal); statutory periods are counted under Acts Interpretation Act 1901 s 36.",
+                "Deadlines run from the recorded send date, never the draft date; under APP 13.4 and APP 13.5, a request to associate a statement follows a correction refusal and its OAIC guide response period runs from the statement request itself when sent as a standalone post-refusal request (or from the recorded correction refusal when `app13-statement` was bundled conditionally with `app13`); statutory periods are counted under Acts Interpretation Act 1901 s 36.",
             ),
             "Wait for a reply or record one with `ghostsoap reply <TAG> <status>`; `status` moves it from 'waiting' to 'overdue' once its statutory or OAIC guide date passes (business-day and undated deadlines never become overdue).",
         ),
@@ -244,7 +244,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             "id-requested",
             "The business asked for proof of identity before acting on your request.",
             Some(
-                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate minimum details or sighting before document copies).",
+                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate minimum details or sighting before document copies).",
             ),
             "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in GhostSoap), then record the follow-up outcome.",
         ),
@@ -252,7 +252,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             "charge-quoted",
             "The business quoted a fee before acting.",
             Some(
-                "APP 7.7, APP 13.5(b), s 20K(6) and ss 20T(5) and 21V(5) must be free; under Spam Regulations 2021 s 7, an unsubscribe facility cannot require a premium service, cost more than the usual cost of using that kind of address, or charge a fee payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted); APP 12.8 and s 21T(6) bar making-request charges and excessive access charges; s 20R(5) is free if no access request was made in the previous 3 months, otherwise s 20R(6) caps any access charge at not excessive and bars making-request charges.",
+                "APP 7.7, APP 13.5(b), s 20K(6) and ss 20T(5) and 21V(5) must be free; under Spam Regulations 2021 s 7, using an unsubscribe address cannot require a premium service, cost more than the usual cost of using that kind of address via the same communication technology, or require a fee or other charge payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account with the sender, person who caused the message to be sent or authoriser, or personal information other than the address itself; APP 12.8 and s 21T(6) bar making-request charges and excessive access charges; s 20R(5) is free if no access request was made in the previous 3 months, otherwise s 20R(6) caps any access charge at not excessive and bars making-request charges.",
             ),
             "Check the lever's charge rule with `ghostsoap law`: push back on any prohibited charge or excessive access charge, or decide whether to pay.",
         ),
@@ -361,11 +361,11 @@ pub fn reason_guide(reason: Reason) -> ReplyGuide {
         ),
         Reason::SmallBusiness => (
             "small-business",
-            "The business claims the Privacy Act small business operator exemption (annual turnover A$3 million or less for the previous financial year, s 6D(1), or current year if new, s 6D(2)).",
+            "The business claims the Privacy Act small business operator exemption (annual turnover A$3 million or less for the previous financial year, s 6D(1), or current year if new, s 6D(2), carrying on no business that is not a small business, s 6D(3)).",
             Some(
-                "Privacy Act s 6D(4) and (9) exclude a small business from the exemption if it has exceeded A$3 million turnover in a relevant prior financial year (s 6D(4)(a)), discloses or pays to collect personal information for a benefit, service or advantage (s 6D(4)(c) and (d), subject to s 6D(5) to (8) exceptions), is a health service provider, Commonwealth contractor or credit reporting body (s 6D(4)(b), (e) and (f)), or is related to a larger body corporate (s 6D(9)); s 6E also covers specified activities.",
+                "Privacy Act s 6D(4) and (9) exclude a small business from the exemption if it had annual turnover over A$3 million in a relevant prior financial year (s 6D(4)(a)), provides a health service and holds any health information except in an employee record (s 6D(4)(b)), discloses personal information for a benefit, service or advantage or provides a benefit, service or advantage to collect it (s 6D(4)(c) and (d), subject to s 6D(5) to (8) exceptions), is a contracted service provider for a Commonwealth contract or a credit reporting body (s 6D(4)(e) and (f)), or is related to a body corporate that carries on a business that is not a small business (s 6D(9)); separately, s 6E applies the Act to specified acts, practices or activities as if an organisation, and s 6EA allows opt-in.",
             ),
-            "Check its turnover history, corporate group links, regulated role (s 6D(4) and (9), s 6E) and whether it trades in personal information before accepting the refusal.",
+            "Check its turnover history, corporate group links, regulated role (s 6D(4) and (9), s 6E, s 6EA) and whether it trades in personal information before accepting the refusal.",
         ),
         Reason::OutsideJurisdiction => (
             "outside-jurisdiction",
@@ -379,7 +379,7 @@ pub fn reason_guide(reason: Reason) -> ReplyGuide {
             "insufficient-verification",
             "The business says it could not verify your identity from what you sent.",
             Some(
-                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate verification); paragraphs 12.18, 12.21, 13.20 and 13.22 (no mandatory form or reason).",
+                "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate verification); paragraphs 12.18, 12.21, 13.20 and 13.22 (no mandatory form or reason).",
             ),
             "Check which identity fields the register lists and reply directly with proportionate verification if you choose to continue.",
         ),
@@ -452,7 +452,10 @@ mod tests {
         for (status, basis_needle) in [
             (Status::Sent, "APP 13.4"),
             (Status::Sent, "from the statement request itself"),
+            (Status::Sent, "standalone post-refusal request"),
+            (Status::Sent, "bundled conditionally with `app13`"),
             (Status::IdRequested, "an APP entity must be satisfied"),
+            (Status::IdRequested, "access or correction request"),
             (
                 Status::ChargeQuoted,
                 "usual cost of using that kind of address",
@@ -471,26 +474,49 @@ mod tests {
         for status in [Status::Sent, Status::Acknowledged] {
             assert!(status_guide(status).next.contains("never become overdue"));
         }
-        assert!(
-            law(Lever::SpamUnsubscribe)
-                .charge
-                .contains("usual cost of using that kind of address")
-        );
         for (reason, basis_needle) in [
             (Reason::NotDirectMarketing, "only to the extent that"),
             (Reason::Other, "OAIC APP guidelines, paragraphs 12.18"),
+            (
+                Reason::InsufficientVerification,
+                "access or correction request",
+            ),
             (Reason::SmallBusiness, "from the exemption"),
             (Reason::SmallBusiness, "s 6D(9)"),
         ] {
             let basis = reason_guide(reason).basis.unwrap();
             assert!(basis.contains(basis_needle), "{reason:?}: {basis}");
         }
-        assert!(
-            reason_guide(Reason::SmallBusiness)
-                .meaning
-                .contains("previous financial year")
-        );
         assert!(SOURCES.iter().any(|s| s.contains("C2021C00356")));
         assert!(SOURCES.iter().any(|s| s.contains("C2024C00646")));
+    }
+
+    #[test]
+    fn spam_charge_and_small_business_wording_match_statute() {
+        for text in [
+            law(Lever::SpamUnsubscribe).charge,
+            status_guide(Status::ChargeQuoted).basis.unwrap(),
+        ] {
+            for needle in [
+                "usual cost of using that kind of address via the same communication technology",
+                "fee or other charge",
+                "with the sender, person who caused the message to be sent or authoriser",
+            ] {
+                assert!(text.contains(needle), "{text}");
+            }
+        }
+        let small = reason_guide(Reason::SmallBusiness);
+        assert!(small.meaning.contains("previous financial year"));
+        assert!(small.meaning.contains("s 6D(3)"));
+        let basis = small.basis.unwrap();
+        for needle in [
+            "except in an employee record",
+            "provides a benefit, service or advantage to collect",
+            "body corporate that carries on a business that is not a small business",
+            "s 6E applies the Act",
+            "s 6EA",
+        ] {
+            assert!(basis.contains(needle), "{basis}");
+        }
     }
 }
