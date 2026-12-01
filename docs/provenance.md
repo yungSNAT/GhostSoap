@@ -4,7 +4,7 @@ GhostSoap is a clean-room project. The design of digisamroc/eraser, which has no
 
 ## Reused third-party material
 
-None yet.
+- `fonts/GhostSoapLetter.ttf`, the font a PDF letter outside WinAnsi embeds, is a modified version of Noto Sans (Copyright 2022 The Noto Project Authors) and Noto Sans SC (Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'), both under the SIL Open Font License 1.1 ([fonts/OFL-NotoSans.txt](../fonts/OFL-NotoSans.txt), [fonts/OFL-NotoSansSC.txt](../fonts/OFL-NotoSansSC.txt)), taken from google/fonts on 30 November 2026. The licence allows the font to be bundled with software and embedded in documents; the modified version carries its own name, not a reserved one. [fonts/build.py](../fonts/build.py) records the source commits and the build, and stops unless each source has its recorded SHA-256 sum. Release archives carry both licence texts beside the executable.
 
 ## Register entries
 
