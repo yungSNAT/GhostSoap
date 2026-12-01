@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! A postal letter as an A4 PDF to print. It uses Courier, one of the standard fonts every PDF
-//! reader supplies, so nothing is embedded and no dependency is needed. That font's encoding
-//! (WinAnsi) covers English and Western European letters only: a letter holding any other
-//! character is refused, never altered.
+//! A postal letter as an A4 PDF to print. A letter in English or another Western European
+//! language uses Courier, one of the standard fonts every PDF reader supplies, so nothing is
+//! embedded. Any other letter embeds the glyphs it uses from GhostSoap Letter (`font`), which
+//! adds Central European, Turkish and Vietnamese Latin, Greek, Cyrillic and GB 2312's
+//! simplified Chinese. A letter holding a character neither font shows is refused, never
+//! altered. U+301C and U+FF5E share a glyph, so text copied from a letter holding both reads
+//! one as the other.
+
+mod font;
 
 use super::Letter;
 
@@ -15,17 +20,31 @@ const COLUMNS: usize = 76;
 /// 58 lines of 12 points fill an A4 page between 64-point margins.
 const LINES_PER_PAGE: usize = 58;
 
-/// The PDF, all ASCII, or the first character the standard font cannot show.
+/// The PDF, all ASCII, or the first character neither font can show.
 pub fn pdf(letter: &Letter) -> Result<String, char> {
-    let lines = layout(letter)?;
-    let pages: Vec<&[Vec<u8>]> = lines.chunks(LINES_PER_PAGE).collect();
-    Ok(serialise(&objects(&pages)))
+    let body = letter.body.trim_end_matches('\n');
+    let (lines, used) = match layout(body) {
+        Ok(lines) => (
+            lines.iter().map(|l| format!("({})", escape(l))).collect(),
+            None,
+        ),
+        Err(_) => font::layout(body).map(|(lines, used)| (lines, Some(used)))?,
+    };
+    let pages: Vec<&[String]> = lines.chunks(LINES_PER_PAGE).collect();
+    let fonts = match used {
+        None => vec![
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
+                .to_owned(),
+        ],
+        Some(used) => font::objects(&used, 4 + 2 * pages.len()),
+    };
+    Ok(serialise(&objects(&pages, fonts)))
 }
 
 /// The body's lines as WinAnsi bytes, each at most `COLUMNS` long.
-fn layout(letter: &Letter) -> Result<Vec<Vec<u8>>, char> {
+fn layout(body: &str) -> Result<Vec<Vec<u8>>, char> {
     let mut lines = Vec::new();
-    for line in letter.body.trim_end_matches('\n').split('\n') {
+    for line in body.split('\n') {
         let mut bytes = Vec::new();
         for c in line.chars() {
             bytes.push(win_ansi(c).ok_or(c)?);
@@ -39,8 +58,10 @@ fn layout(letter: &Letter) -> Result<Vec<Vec<u8>>, char> {
     Ok(lines)
 }
 
-/// Objects: 1 catalogue, 2 page tree, 3 font, then a page and its content for each page.
-fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
+/// Objects: 1 catalogue, 2 page tree, 3 the first of `fonts`, then a page and its content for
+/// each page, then the rest of `fonts`. Each line is a PDF string to show.
+fn objects(pages: &[&[String]], fonts: Vec<String>) -> Vec<String> {
+    let mut fonts = fonts.into_iter();
     let mut objects = vec![
         "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
         format!(
@@ -51,9 +72,8 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
                 .join(" "),
             pages.len()
         ),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"
-            .to_owned(),
     ];
+    objects.extend(fonts.next());
     for (i, page) in pages.iter().enumerate() {
         objects.push(format!(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] \
@@ -62,9 +82,8 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
         ));
         let mut content = String::from("BT\n/F1 10 Tf\n12 TL\n64 778 Td\n");
         for line in page.iter() {
-            content.push('(');
-            content.push_str(&escape(line));
-            content.push_str(") Tj T*\n");
+            content.push_str(line);
+            content.push_str(" Tj T*\n");
         }
         content.push_str("ET");
         objects.push(format!(
@@ -72,6 +91,7 @@ fn objects(pages: &[&[Vec<u8>]]) -> Vec<String> {
             content.len()
         ));
     }
+    objects.extend(fonts);
     objects
 }
 
@@ -200,6 +220,14 @@ mod tests {
     fn the_xref_offsets_and_stream_lengths_match_the_file() {
         let body = (1..=70).map(|n| format!("Line {n}")).collect::<Vec<_>>();
         let pdf = pdf(&letter(&body.join("\n"))).unwrap();
+        assert_well_formed(&pdf, 7);
+        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
+        assert!(pdf.contains("/BaseFont /Courier /Encoding /WinAnsiEncoding"));
+    }
+
+    /// The file is ASCII, each xref entry points at its object and each stream's length is
+    /// right.
+    fn assert_well_formed(pdf: &str, objects: usize) {
         assert!(pdf.is_ascii());
         assert!(pdf.starts_with("%PDF-1.4\n") && pdf.ends_with("%%EOF\n"));
         let xref: usize = pdf
@@ -211,8 +239,11 @@ mod tests {
             .unwrap()
             .parse()
             .unwrap();
-        assert!(pdf[xref..].starts_with("xref\n0 8\n0000000000 65535 f \n"));
-        let entries: Vec<&str> = pdf[xref..].lines().skip(3).take(7).collect();
+        assert!(
+            pdf[xref..].starts_with(&format!("xref\n0 {}\n0000000000 65535 f \n", objects + 1))
+        );
+        let entries: Vec<&str> = pdf[xref..].lines().skip(3).take(objects).collect();
+        assert_eq!(entries.len(), objects);
         for (i, entry) in entries.iter().enumerate() {
             assert_eq!(entry.len(), 19, "each entry is 20 bytes with its newline");
             let offset: usize = entry[..10].parse().unwrap();
@@ -220,11 +251,10 @@ mod tests {
         }
         for part in pdf.split("<< /Length ").skip(1) {
             let (length, rest) = part.split_once(" >>\nstream\n").unwrap();
-            let length: usize = length.parse().unwrap();
+            // The font file's dictionary goes on after its length.
+            let length: usize = length.split(' ').next().unwrap().parse().unwrap();
             assert!(rest[length..].starts_with("\nendstream"));
         }
-        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
-        assert!(pdf.contains("/BaseFont /Courier /Encoding /WinAnsiEncoding"));
     }
 
     #[test]
@@ -283,12 +313,84 @@ mod tests {
     #[test]
     fn a_character_the_font_cannot_show_is_refused() {
         for (body, refused) in [
-            ("Name: 李小龙", '李'),
-            ("Name: Влад", 'В'),
+            ("Name: 홍길동", '홍'),
             ("Name: Zoe\u{301}", '\u{301}'),
             ("Tab\there", '\t'),
+            ("Name: 王小明\u{AD}", '\u{AD}'),
+            ("Name: 王小明\u{202E}", '\u{202E}'),
+            ("Name: 王小明\u{200B}", '\u{200B}'),
         ] {
             assert_eq!(pdf(&letter(body)), Err(refused));
         }
+    }
+    /// Each shown line of a letter in the embedded font, read back through its ToUnicode map.
+    fn unicode_lines(pdf: &str) -> Vec<String> {
+        let mut map = std::collections::HashMap::new();
+        for block in pdf.split("beginbfchar\n").skip(1) {
+            for entry in block.split("endbfchar").next().unwrap().lines() {
+                let (gid, utf16) = entry.split_once("> <").unwrap();
+                let units: Vec<u16> = utf16
+                    .trim_end_matches('>')
+                    .as_bytes()
+                    .chunks(4)
+                    .map(|u| u16::from_str_radix(std::str::from_utf8(u).unwrap(), 16).unwrap())
+                    .collect();
+                map.insert(
+                    gid.trim_start_matches('<').to_owned(),
+                    String::from_utf16(&units).unwrap(),
+                );
+            }
+        }
+        pdf.lines()
+            .filter(|l| l.starts_with('<') && l.ends_with("> Tj T*"))
+            .map(|l| {
+                let hex = &l[1..l.len() - "> Tj T*".len()];
+                (0..hex.len())
+                    .step_by(4)
+                    .map(|i| map[&hex[i..i + 4]].as_str())
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_name_outside_win_ansi_is_shown_in_an_embedded_subset_font() {
+        let body = "Name: 王小明 (Wang Xiaoming)\nИван Петров, Їжак — Ζωή Αλεξίου\n\n€5 ƒ ˆ™\n";
+        let pdf = pdf(&letter(&body.repeat(20))).unwrap();
+        // Catalogue, pages, the Type0 font, 2 pages and their contents, then the CID font,
+        // its descriptor, the font file and the ToUnicode map.
+        assert_well_formed(&pdf, 11);
+        assert!(pdf.contains("/Kids [4 0 R 6 0 R] /Count 2"));
+        assert!(!pdf.contains("/Courier"));
+        for part in [
+            "/Subtype /Type0",
+            "/Encoding /Identity-H",
+            "/DescendantFonts [8 0 R]",
+            "/ToUnicode 11 0 R",
+            "/Subtype /CIDFontType2",
+            "/CIDToGIDMap /Identity",
+            "/FontDescriptor 9 0 R",
+            "/FontFile2 10 0 R",
+            "/Filter /ASCIIHexDecode",
+        ] {
+            assert!(pdf.contains(part), "{part}");
+        }
+        assert_eq!(
+            unicode_lines(&pdf).join("\n"),
+            body.repeat(20).trim_end_matches('\n')
+        );
+        let first_page = pdf.split("endstream").next().unwrap();
+        assert_eq!(first_page.matches("> Tj T*").count(), 58);
+    }
+
+    #[test]
+    fn a_line_in_the_embedded_font_is_broken_by_width_without_losing_a_character() {
+        // Each of these characters is 1,000 units wide: 45 fit in 456 points at 10 points.
+        let pdf = pdf(&letter(&"王".repeat(100))).unwrap();
+        let lengths: Vec<usize> = unicode_lines(&pdf)
+            .iter()
+            .map(|l| l.chars().count())
+            .collect();
+        assert_eq!(lengths, [45, 45, 10]);
     }
 }
