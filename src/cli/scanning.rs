@@ -25,7 +25,7 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
         match entry.manual_check.as_ref().filter(|_| current) {
             Some(check) => {
                 let route = if entry.is_overseas() {
-                    "its own form only"
+                    "its own opt-out only"
                 } else {
                     "GhostSoap drafts letters to it"
                 };

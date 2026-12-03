@@ -144,9 +144,11 @@ pub(super) fn check_levers(entry: &Entry, errors: &mut Vec<String>) {
         if !entry
             .channels
             .iter()
-            .any(|c| c.kind == ChannelKind::WebForm)
+            .any(|c| matches!(c.kind, ChannelKind::WebForm | ChannelKind::Email))
         {
-            errors.push("an overseas entry needs its own web-form opt-out channel".to_owned());
+            errors.push(
+                "an overseas entry needs its own web-form or email opt-out channel".to_owned(),
+            );
         }
     } else if entry.obsolete.is_none() && no_levers {
         errors.push("an entry must list at least one lever".to_owned());

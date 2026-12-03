@@ -285,9 +285,18 @@ pub struct Entry {
 impl Entry {
     /// A site whose responsible entity is overseas with no ABN: a people-search site with no
     /// Australian presence, or a service whose policy names an overseas company. It gets a
-    /// manual check and its own opt-out form, never a letter.
+    /// manual check and its own opt-out form or email address, never a letter.
     pub fn is_overseas(&self) -> bool {
         self.exemption_risk == ExemptionRisk::Overseas
+    }
+
+    /// How a user reaches an overseas entry: its web form, or else its email address.
+    pub fn own_route(&self) -> &'static str {
+        if self.channels.iter().any(|c| c.kind == ChannelKind::WebForm) {
+            "its own web form"
+        } else {
+            "its own email address"
+        }
     }
 }
 

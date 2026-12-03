@@ -46,7 +46,11 @@ fn overseas_entries_have_no_abn_or_levers_and_need_a_form_and_manual_check() {
         check_overseas(&OVERSEAS.replace("[manual_check]\nurl = \"https://example.com/au\"\n", ""));
     assert_error(&report, "needs a manual_check page");
     let report = check_overseas(&OVERSEAS.replace("kind = \"web-form\"", "kind = \"post\""));
-    assert_error(&report, "needs its own web-form opt-out channel");
+    assert_error(&report, "needs its own web-form or email opt-out channel");
+    let email = OVERSEAS
+        .replace("kind = \"web-form\"", "kind = \"email\"")
+        .replace("https://example.com/opt-out", "privacy@example.com");
+    assert_eq!(check_overseas(&email).findings, []);
 }
 
 #[test]

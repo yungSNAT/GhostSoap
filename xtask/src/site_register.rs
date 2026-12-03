@@ -40,7 +40,7 @@ fn route(entry: &Entry) -> String {
         return obsolete.skip_reason();
     }
     if entry.is_overseas() {
-        return "its own web form".to_owned();
+        return entry.own_route().to_owned();
     }
     let mut kinds: Vec<&str> = Vec::new();
     for channel in entry.channels.iter().filter(|c| !c.levers.is_empty()) {

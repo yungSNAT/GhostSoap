@@ -4,7 +4,7 @@ legal_entity = "InfoPay, Inc."
 kinds = ["people-search"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-10-25
+verified_at = 2026-12-04
 sources = ["https://infotracer.com/privacy/", "https://infotracer.com/terms/", "https://infotracer.com/optout/", "https://infotracer.com/do-not-sell-share-my-personal-information/", "https://au.infotracer.com/"]
 identity_fields = ["full_name"]
 exemption_risk = "overseas"
@@ -12,8 +12,8 @@ escalation = []
 effort = "medium"
 
 [[channels]]
-kind = "web-form"
-address = "https://infotracer.com/do-not-sell-share-my-personal-information/"
+kind = "email"
+address = "privacy@infotracer.com"
 levers = []
 
 [manual_check]
@@ -31,8 +31,8 @@ sha256 = "940504d909bab9aaf90157737f967ed4e4fe764798c4ede5c07032a7c1d72ff9"
 
 [[evidence]]
 url = "https://infotracer.com/do-not-sell-share-my-personal-information/"
-checked_at = 2026-10-25
-sha256 = "93ebf7d940d7f585e5a0fb91fd9087f4e3e0b80d73cb70b6d58afc3f07d98718"
+checked_at = 2026-12-04
+sha256 = "f9d28b8a78461ed79a147578b56d19061b5e8eb79a236d98cf15e5ff2e3f3d01"
 
 [[evidence]]
 url = "https://au.infotracer.com/"

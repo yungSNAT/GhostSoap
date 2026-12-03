@@ -53,13 +53,6 @@ url = "https://contactout.com/optout"
 fields = ["email"]
 
 [[form]]
-url = "https://infotracer.com/do-not-sell-share-my-personal-information/"
-fields = [
-    "InfoPay_Core_Components_OptOuts_DataRemovalServiceModel[fname]",
-    "InfoPay_Core_Components_OptOuts_DataRemovalServiceModel[lname]",
-]
-
-[[form]]
 url = "https://recordsfinder.com/do-not-sell-share-my-personal-information/"
 fields = [
     "InfoPay_Core_Components_OptOuts_DataRemovalServiceModel[fname]",
