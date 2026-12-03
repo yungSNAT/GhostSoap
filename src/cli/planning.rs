@@ -129,6 +129,7 @@ pub(super) fn step_json(step: &Step) -> Value {
             "page_step": overseas_look(entry),
             "page": overseas_check(entry),
             "forms": overseas_forms(entry),
+            "emails": overseas_channels(entry, ChannelKind::Email),
             "effort": effort_name(entry),
         }),
         Step::Skip { entry, reason } => json!({
@@ -143,13 +144,17 @@ pub(super) fn overseas_check(entry: &Entry) -> &str {
     entry.manual_check.as_ref().map_or("", |m| m.url.as_str())
 }
 
-pub(super) fn overseas_forms(entry: &Entry) -> Vec<&str> {
+pub(super) fn overseas_channels(entry: &Entry, kind: ChannelKind) -> Vec<&str> {
     entry
         .channels
         .iter()
-        .filter(|c| c.kind == ChannelKind::WebForm)
+        .filter(|c| c.kind == kind)
         .map(|c| c.address.as_str())
         .collect()
+}
+
+pub(super) fn overseas_forms(entry: &Entry) -> Vec<&str> {
+    overseas_channels(entry, ChannelKind::WebForm)
 }
 
 pub(super) fn effort_name(entry: &Entry) -> String {
@@ -165,13 +170,23 @@ pub(super) fn overseas_look(entry: &Entry) -> &'static str {
 }
 
 pub(super) fn print_overseas(entry: &Entry) {
+    let forms = overseas_forms(entry);
+    let how = if forms.is_empty() {
+        format!(
+            "email its own opt-out address {}",
+            overseas_channels(entry, ChannelKind::Email).join(" or ")
+        )
+    } else {
+        format!(
+            "use its own opt-out or privacy request form at {}",
+            forms.join(" or ")
+        )
+    };
     println!(
-        "manual  {}: {OVERSEAS_NOTE} {} {}, then use its own opt-out or \
-         privacy request form at {} (effort: {}).",
+        "manual  {}: {OVERSEAS_NOTE} {} {}, then {how} (effort: {}).",
         entry.id,
         overseas_look(entry),
         overseas_check(entry),
-        overseas_forms(entry).join(" or "),
         effort_name(entry)
     );
 }

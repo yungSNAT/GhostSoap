@@ -38,7 +38,7 @@ A listed business that asks to be taken out of the register stays in it unless e
 | `levers` | The requests this entity is eligible for; listing a lever does not mean it is always sent (see below). `app7-no-marketing`, `app7-no-facilitation`, `app7-source`, `app11-destroy`, `app13`, `app13-notify-recipients`, `app13-statement`, `s20t-correction`, `s20k-ban`, `s21v-correction`, `spam-unsubscribe` |
 | `opt_in_levers` | Levers the user must choose per entity. The access levers `app12`, `s20r-access` and `s21t-access` return personal information, so they are allowed only here |
 | `identity_fields` | `full_name`, `alias_names`, `email`, `phone`, `date_of_birth`, `address`, `previous_addresses`, `postcode`. Document numbers are never collected |
-| `exemption_risk` | `none`, `small-business-possible`, `overseas`. An overseas entry is a site whose responsible entity is overseas with no ABN found (a people-search site that lists Australians but has no Australian presence, or a service whose privacy policy names an overseas company, such as Indeed, LinkedIn and ZoomInfo; provisional, since section 5B can reach an overseas organisation that carries on business in Australia whether or not it has an ABN, and GhostSoap has not assessed that): it has no `abn`, no levers, a `[manual_check]` page and its own web-form opt-out as a channel with `levers = []` |
+| `exemption_risk` | `none`, `small-business-possible`, `overseas`. An overseas entry is a site whose responsible entity is overseas with no ABN found (a people-search site that lists Australians but has no Australian presence, or a service whose privacy policy names an overseas company, such as Indeed, LinkedIn and ZoomInfo; provisional, since section 5B can reach an overseas organisation that carries on business in Australia whether or not it has an ABN, and GhostSoap has not assessed that): it has no `abn`, no levers, a `[manual_check]` page and its own web-form opt-out as a channel with `levers = []` (or, when the site documents only an email address for it, that address as an `email` channel with `levers = []`) |
 | `escalation` | Ordered: `afca`, `tio`, `acma`, `oaic`. A `telecommunications` entry must list `tio` first. List an entity's external dispute resolution scheme before `oaic`, because the OAIC generally expects a complaint to go there first |
 | `effort` | `easy`, `medium`, `hard`, `impossible` |
 | `[[channels]]` | `kind` (`email`, `web-form`, `post`, `phone`), `address`, `levers` (the entry's levers this channel can carry; `[]` for a contact-only channel such as a phone line) and optional `preferred = true`. Every lever in `levers` and `opt_in_levers` needs at least one channel; a channel may list only the entry's levers; at most one channel is preferred for each lever |
@@ -51,7 +51,7 @@ A pack has `id` (equal to the file name), `name`, `description` and `entries`, a
 
 ## Entries
 
-Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI fails when this table is out of date. `Verified` is the entry's `verified_at`, the day its contact was last checked. A route of `letter` means GhostSoap drafts requests; `its own web form` marks an overseas entry, which gets no letter: the user goes to the web form in its channels. `obsolete (<reason>)`, followed by `use <id> instead` when another entry handles its requests, marks a retired entry, which gets no letter.
+Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI fails when this table is out of date. `Verified` is the entry's `verified_at`, the day its contact was last checked. A route of `letter` means GhostSoap drafts requests; `its own web form` or `its own email address` marks an overseas entry, which gets no letter: the user goes to the web form, or writes to the email address, in its channels. `obsolete (<reason>)`, followed by `use <id> instead` when another entry handles its requests, marks a retired entry, which gets no letter.
 
 <!-- entries:start -->
 | Entry | Name | Kinds | Packs | Route | Verified |
@@ -94,7 +94,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `iag-au` | NRMA Insurance (IAG) | insurance | `insurers` | letter | 2026-10-26 |
 | `id4me-au` | iD4me | people-search, marketing-list | `people-search`, `start-here` | letter | 2026-10-24 |
 | `indeed-au` | Indeed | recruitment | `recruitment` | its own web form | 2026-10-26 |
-| `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own web form | 2026-10-25 |
+| `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own email address | 2026-12-04 |
 | `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-10-24 |
 | `jb-hi-fi-au` | JB Hi-Fi | retail, loyalty | `retail` | letter | 2026-10-26 |
 | `kmart-au` | Kmart | retail | `retail` | letter | 2026-10-26 |

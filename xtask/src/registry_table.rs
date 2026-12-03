@@ -36,7 +36,7 @@ fn table(register: &Register) -> String {
             .collect();
         let route = match &entry.obsolete {
             Some(obsolete) => obsolete.skip_reason(),
-            None if entry.is_overseas() => "its own web form".to_owned(),
+            None if entry.is_overseas() => entry.own_route().to_owned(),
             None => "letter".to_owned(),
         };
         out.push_str(&format!(

@@ -470,6 +470,22 @@ fn plan_json_keeps_the_overseas_caveat_of_the_text_output() {
 }
 
 #[test]
+fn an_overseas_entry_with_only_an_email_is_told_to_email_it() {
+    let out = ghostsoap(&["plan", "--entry", "infotracer-au"]);
+    assert!(
+        text(&out.stdout).contains("then email its own opt-out address privacy@infotracer.com"),
+        "{}",
+        text(&out.stdout)
+    );
+    let plan = json_of(&["plan", "--entry", "infotracer-au", "--json"]);
+    assert_eq!(plan["steps"][0]["forms"], serde_json::json!([]));
+    assert_eq!(
+        plan["steps"][0]["emails"],
+        serde_json::json!(["privacy@infotracer.com"])
+    );
+}
+
+#[test]
 fn registry_list_json_names_every_pack_entry() {
     let list = json_of(&["registry", "list", "--json"]);
     let ids: Vec<&str> = list["entries"]
