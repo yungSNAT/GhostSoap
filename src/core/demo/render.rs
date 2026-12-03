@@ -10,13 +10,13 @@ use crate::core::demo::DemoSnapshot;
 use crate::core::named;
 use crate::core::tracker::Action;
 
-const DEMO_CSS: &str = ":root{--black:#000000;--ivory:#fffff0;--platinum:#e5e4e2;\
+const DEMO_CSS: &str = ":root{--black:#000000;--platinum:#e5e4e2;\
 --gold:#ffd32a;--crimson:#990024}\
-body{margin:0;background:var(--black);color:var(--ivory);\
+body{margin:0;background:var(--black);color:var(--platinum);\
 font:1rem/1.55 system-ui,-apple-system,\"Segoe UI\",sans-serif}\
 main{max-width:54rem;margin:0 auto;padding:1.5rem 1.25rem 3rem}\
 h1,h2{line-height:1.25}h2{margin-top:2rem;padding-top:.75rem;border-top:1px solid var(--gold)}\
-.banner{padding:.75rem 1rem;border:1px solid var(--gold);background:var(--crimson);color:var(--ivory)}\
+.banner{padding:.75rem 1rem;border:1px solid var(--gold);background:var(--crimson);color:var(--platinum)}\
 table{width:100%;border-collapse:collapse;margin-top:.75rem}\
 th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--platinum)}\
 th{color:var(--gold)}pre{overflow-x:auto;padding:1rem;border:1px solid var(--platinum)}\
