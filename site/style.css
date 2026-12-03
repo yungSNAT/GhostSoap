@@ -1,7 +1,6 @@
-/* House palette: black, ivory, platinum, bright gold, crimson. */
+/* House palette: black, platinum, bright gold, crimson. */
 :root {
   --black: #000000;
-  --ivory: #fffff0;
   --platinum: #e5e4e2;
   --gold: #ffd32a;
   --crimson: #990024;
@@ -14,7 +13,7 @@
 body {
   margin: 0;
   background: var(--black);
-  color: var(--ivory);
+  color: var(--platinum);
   font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -73,10 +72,10 @@ a:focus-visible {
 .button {
   display: inline-block;
   padding: 0.6rem 1.2rem;
-  border: 1px solid var(--ivory);
+  border: 1px solid var(--platinum);
   border-radius: 0.25rem;
   background: var(--crimson);
-  color: var(--ivory);
+  color: var(--platinum);
   font-weight: 600;
   text-decoration: none;
 }
@@ -112,7 +111,7 @@ code {
   border: 1px solid var(--platinum);
   border-radius: 0.25rem;
   background: var(--black);
-  color: var(--ivory);
+  color: var(--platinum);
   font: inherit;
 }
 
