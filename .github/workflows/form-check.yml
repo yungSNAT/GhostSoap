@@ -83,10 +83,16 @@ jobs:
             exit 1
           fi
           printf '\nRun: %s\n' "$run_url" >> forms.md
+          if [ -n "$number" ] && diff -B --strip-trailing-cr \
+            <(grep -v '^Run: ' "$RUNNER_TEMP/open.md") <(grep -v '^Run: ' forms.md) > /dev/null; then
+            # The open issue already lists exactly these forms, so a weekly red run adds nothing.
+            echo "Issue #$number already lists these forms. $run_url"
+            exit 0
+          fi
           if [ -n "$number" ]; then
             gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file forms.md
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file forms.md
           fi
-          # Fail the run so the change is seen, not only filed.
+          # Fail the run so a new or changed finding is seen, not only filed.
           exit 1
