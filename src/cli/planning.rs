@@ -6,17 +6,20 @@
 
 use super::*;
 
-pub(super) fn list_register(json: bool) -> Result<(), String> {
+pub(super) fn list_register(kind: Option<Kind>, json: bool) -> Result<(), String> {
     let register = built_in_register()?;
+    let keep = |e: &&Entry| kind.is_none_or(|k| e.kinds.contains(&k));
     if json {
         let packs: Vec<Value> = register
             .packs
             .values()
+            .filter(|_| kind.is_none())
             .map(|p| json!({ "id": p.id, "name": p.name, "description": p.description, "entries": p.entries }))
             .collect();
         let entries: Vec<Value> = register
             .entries
             .values()
+            .filter(keep)
             .map(|e| {
                 json!({
                     "id": e.id,
@@ -30,7 +33,7 @@ pub(super) fn list_register(json: bool) -> Result<(), String> {
         println!("{}", json!({ "packs": packs, "entries": entries }));
         return Ok(());
     }
-    for pack in register.packs.values() {
+    for pack in register.packs.values().filter(|_| kind.is_none()) {
         println!(
             "pack    {}: {} ({} entries)",
             pack.id,
@@ -38,7 +41,7 @@ pub(super) fn list_register(json: bool) -> Result<(), String> {
             pack.entries.len()
         );
     }
-    for entry in register.entries.values() {
+    for entry in register.entries.values().filter(keep) {
         println!("entry   {}: {}", entry.id, entry.name);
     }
     Ok(())

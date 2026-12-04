@@ -190,7 +190,7 @@ Since M2, a draft is one message per entry and channel: an opening (date, addres
 
 ```text
 ghostsoap init                       create the encrypted profile (M2)
-ghostsoap registry list [--json]     list the packs and entries
+ghostsoap registry list [--kind <kind>] [--json]  list the packs and entries; --kind lists one kind's entries
 ghostsoap plan --pack start-here     choose entities and levers; dry run by default (M2)
 ghostsoap scan [--open]              list or open people-search sites' own search pages
 ghostsoap draft [--format auto|eml|text] [--copy | --mailto]   write drafts or print them (M2/M3a)

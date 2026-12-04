@@ -505,6 +505,48 @@ fn registry_list_json_names_every_pack_entry() {
 }
 
 #[test]
+fn registry_list_kind_keeps_only_entries_of_that_kind() {
+    let all = json_of(&["registry", "list", "--json"]);
+    let want: Vec<&str> = all["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            e["kinds"]
+                .as_array()
+                .unwrap()
+                .contains(&"people-search".into())
+        })
+        .map(|e| e["id"].as_str().unwrap())
+        .collect();
+    assert!(!want.is_empty() && want.len() < all["entries"].as_array().unwrap().len());
+    let some = json_of(&["registry", "list", "--kind", "people-search", "--json"]);
+    let got: Vec<&str> = some["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(got, want);
+    assert!(some["packs"].as_array().unwrap().is_empty());
+    let out = ghostsoap(&["registry", "list", "--kind", "people-search"]);
+    let stdout = text(&out.stdout);
+    assert!(!stdout.contains("pack    "));
+    assert_eq!(stdout.lines().count(), want.len());
+}
+
+#[test]
+fn registry_list_kind_rejects_an_unknown_kind_and_names_the_valid_ones() {
+    let out = ghostsoap(&["registry", "list", "--kind", "bank"]);
+    assert_ne!(out.status.code(), Some(0));
+    let err = text(&out.stderr);
+    assert!(
+        err.contains("people-search") && err.contains("online-service"),
+        "{err}"
+    );
+}
+
+#[test]
 fn registry_list_text_prints_pack_counts_and_entry_names() {
     let list = json_of(&["registry", "list", "--json"]);
     let out = ghostsoap(&["registry", "list"]);

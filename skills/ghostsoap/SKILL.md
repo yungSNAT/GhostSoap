@@ -17,6 +17,7 @@ ghostsoap plan --entry quantium-au --json # one business
 ghostsoap law --json                      # each request's legal basis, deadline and charge
 ghostsoap law --replies --json            # what each recorded reply or refusal reason means
 ghostsoap registry list --json            # the packs and businesses to choose from
+ghostsoap registry list --kind people-search --json # only one kind of business
 ghostsoap scan                            # people-search sites' own pages, for the person to search
 ghostsoap checklist --no-passphrase       # data hygiene steps beyond letters, with official pages
 ghostsoap checklist --next --no-passphrase # the first step in full

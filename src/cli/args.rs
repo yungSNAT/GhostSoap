@@ -383,6 +383,13 @@ pub(super) fn parse_named<T: serde::de::DeserializeOwned>(
     serde_json::from_value(json!(name)).map_err(|_| format!("use {names}"))
 }
 
+pub(super) fn parse_kind(name: &str) -> Result<Kind, String> {
+    parse_named(
+        name,
+        "credit-reporting-body, property-data, people-search, marketing-list, ad-tech, directory, loyalty, recruitment, telecommunications, financial-services, insurance, retail or online-service",
+    )
+}
+
 pub(super) fn parse_status(name: &str) -> Result<tracker::Status, String> {
     parse_named(name, "a status `ghostsoap reply --help` lists").and_then(|status| match status {
         tracker::Status::Drafted | tracker::Status::Sent => {
@@ -418,6 +425,9 @@ pub enum RegistryCommand {
     },
     /// List the packs and entries built into this binary.
     List {
+        /// List only entries of this kind, such as people-search, and no packs.
+        #[arg(long, value_parser = parse_kind)]
+        kind: Option<Kind>,
         /// Print JSON for scripts and AI agents.
         #[arg(long)]
         json: bool,
