@@ -174,8 +174,8 @@ pub fn run(cli: Cli) -> ExitCode {
             command: RegistryCommand::Check { path },
         }) => return registry_command(path),
         Some(Command::Registry {
-            command: RegistryCommand::List { json },
-        }) => list_register(json),
+            command: RegistryCommand::List { kind, json },
+        }) => list_register(kind, json),
         Some(Command::Demo(args)) => run_demo(&args),
         Some(Command::Audit(args)) => audit_command(&args),
         Some(Command::Completions { shell }) => {
