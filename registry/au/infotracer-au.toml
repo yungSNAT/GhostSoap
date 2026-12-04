@@ -36,5 +36,5 @@ sha256 = "f9d28b8a78461ed79a147578b56d19061b5e8eb79a236d98cf15e5ff2e3f3d01"
 
 [[evidence]]
 url = "https://au.infotracer.com/"
-checked_at = 2026-11-17
-sha256 = "9eed2389bb671fb211548e16ff34709f4f50e9fe3606c46a77881459756099eb"
+checked_at = 2026-12-04
+sha256 = "4d0d82c045ee6126998acd2afddd37f8aef6340c5dd059e6ac272bd9d0aa7008"

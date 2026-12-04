@@ -5,7 +5,7 @@ abn = "76 096 304 620"
 kinds = ["telecommunications"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-10-26
+verified_at = 2026-12-04
 sources = ["https://www.tpgtelecom.com.au/privacy", "https://www.tpgtelecom.com.au/sites/default/files/2023-03/PrivacyComplaint-Form.pdf"]
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -25,19 +25,14 @@ address = "TPG Telecom Customer Care, GPO Box 406, Sydney NSW 2001"
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement", "app12"]
 
 [[channels]]
-kind = "email"
-address = "nomarketing@tpg.com.au"
-levers = ["app7-no-marketing"]
-
-[[channels]]
 kind = "web-form"
 address = "https://marketing.vodafone.com.au/unsubscribe-here"
 levers = ["app7-no-marketing"]
 
 [[evidence]]
 url = "https://www.tpgtelecom.com.au/privacy"
-checked_at = 2026-10-26
-sha256 = "415a967a36e20d51200e1bbeb52f9569b6ac0145a614334d2be0fe7c2e3007b8"
+checked_at = 2026-12-04
+sha256 = "0c24d40200a1fc37a22186906e01fdf3ea02c72dc2767b5c4dd3bc6c94deb1ef"
 
 [[evidence]]
 url = "https://www.tpgtelecom.com.au/sites/default/files/2023-03/PrivacyComplaint-Form.pdf"

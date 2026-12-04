@@ -4,7 +4,7 @@ legal_entity = "Indeed Ireland Operations Limited"
 kinds = ["recruitment"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-10-26
+verified_at = 2026-12-04
 sources = ["https://hrtechprivacy.com/brands/indeed#privacypolicy", "https://requests.hrtechprivacy.com/create"]
 identity_fields = ["full_name", "email", "phone"]
 exemption_risk = "overseas"
@@ -21,5 +21,5 @@ url = "https://hrtechprivacy.com/brands/indeed#privacypolicy"
 
 [[evidence]]
 url = "https://hrtechprivacy.com/brands/indeed#privacypolicy"
-checked_at = 2026-11-17
-sha256 = "3b7b2ffa6b8b7f912c1d1146a8d6842f3f3a4e8b77d77fc086a8d449e483519a"
+checked_at = 2026-12-04
+sha256 = "907a2d91360f907c7fdebe475278c07c37393c606a6f267f061f4709c580b855"

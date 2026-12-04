@@ -5,7 +5,7 @@ abn = "58 002 872 264"
 kinds = ["recruitment"]
 priority = "high"
 quality = "verified"
-verified_at = 2026-11-02
+verified_at = 2026-12-04
 sources = ["https://www.michaelpage.com.au/privacy-policy"]
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -31,5 +31,5 @@ levers = []
 
 [[evidence]]
 url = "https://www.michaelpage.com.au/privacy-policy"
-checked_at = 2026-11-17
-sha256 = "d5e19445b003698752a6e5e1ddf601c82fcd7fc6bb902c1cabc33aeb7f6c17d0"
+checked_at = 2026-12-04
+sha256 = "5eecde78a21d7335d35f6083f15ffb1f0b4dbae1c3c2a12182e1b4d6f089e894"

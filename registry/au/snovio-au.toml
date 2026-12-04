@@ -4,7 +4,7 @@ legal_entity = "Snovio Inc."
 kinds = ["marketing-list"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-11-16
+verified_at = 2026-12-04
 sources = ["https://snov.io/privacy-policy", "https://app.snov.io/clear-email", "https://snov.io/email-finder", "https://snov.io/companies/commbank.com.au"]
 identity_fields = ["email"]
 exemption_risk = "overseas"
@@ -21,13 +21,13 @@ url = "https://snov.io/privacy-policy"
 
 [[evidence]]
 url = "https://snov.io/privacy-policy"
-checked_at = 2026-11-16
-sha256 = "4b0d222dab1431533e04d8615bbbe37df01b9dfabef434ef2d1391fe44d41611"
+checked_at = 2026-12-04
+sha256 = "26e511bcd389406cb314d3d4d04e014a0f701683f844555afb485fe92498b2a6"
 
 [[evidence]]
 url = "https://snov.io/email-finder"
-checked_at = 2026-11-16
-sha256 = "10c9e9e6c86f53d3a336b9a2551ceab21dc5c4a3318a1d39098cc2e6e3332b6c"
+checked_at = 2026-12-04
+sha256 = "c3ced344a05b7331078f61f986bbd6d6dbe68b80e62808030a80bb7f38e25fd9"
 
 [[evidence]]
 url = "https://snov.io/companies/commbank.com.au"
