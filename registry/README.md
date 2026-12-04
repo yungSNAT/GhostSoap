@@ -63,26 +63,26 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `allianz-au` | Allianz Australia | insurance | `insurers` | letter | 2026-10-26 |
 | `amazon-au` | Amazon Australia | retail | `retail` | letter | 2026-10-26 |
 | `anz-au` | ANZ | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
-| `apollo-au` | Apollo.io | marketing-list | `marketing` | its own web form | 2026-11-15 |
-| `aussie-broadband-au` | Aussie Broadband | telecommunications | `telecommunications` | letter | 2026-10-26 |
+| `apollo-au` | Apollo.io | marketing-list | `marketing` | its own web form | 2026-12-04 |
+| `aussie-broadband-au` | Aussie Broadband | telecommunications | `telecommunications` | letter | 2026-12-04 |
 | `australia-post-au` | Australia Post (data services, National Change of Address) | marketing-list | `marketing` | letter | 2026-10-24 |
 | `bunnings-au` | Bunnings | retail | `retail` | letter | 2026-10-26 |
 | `bupa-au` | Bupa Health Insurance | insurance | `insurers` | letter | 2026-10-26 |
 | `canva-au` | Canva | online-service | `data-breaches`, `retail` | letter | 2026-11-02 |
 | `careerone-au` | CareerOne | recruitment | `recruitment` | letter | 2026-10-26 |
-| `cba-au` | Commonwealth Bank of Australia | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
+| `cba-au` | Commonwealth Bank of Australia | financial-services | `banks-and-lenders` | letter | 2026-12-04 |
 | `chandler-macleod-au` | Chandler Macleod | recruitment | `recruitment` | letter | 2026-10-26 |
 | `charterhouse-au` | Charterhouse Partnership | recruitment | `recruitment` | letter | 2026-10-26 |
 | `coles-au` | Coles | retail | `retail` | letter | 2026-11-02 |
 | `conexum-au` | Conexum | marketing-list | `marketing`, `start-here` | letter | 2026-10-24 |
-| `contactout-au` | ContactOut | marketing-list | `marketing` | its own web form | 2026-11-16 |
+| `contactout-au` | ContactOut | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `cotality-au` | Cotality (formerly CoreLogic Australia; brands include RP Data, Cordell, onthehouse.com.au) | property-data, marketing-list | `property`, `start-here` | letter | 2026-10-24 |
 | `domain-au` | Domain (Allhomes) | property-data | `property` | letter | 2026-10-24 |
 | `dymocks-au` | Dymocks | retail | `data-breaches`, `retail` | letter | 2026-11-02 |
 | `ebay-au` | eBay Australia | retail | `retail` | letter | 2026-10-26 |
 | `equifax-au` | Equifax | credit-reporting-body | `credit` | letter | 2026-11-02 |
 | `equifax-marketing-au` | Equifax Data-driven Marketing | marketing-list | `marketing`, `start-here` | letter | 2026-11-02 |
-| `everyday-rewards-au` | Everyday Rewards (Woolworths) | loyalty | `loyalty` | letter | 2026-11-02 |
+| `everyday-rewards-au` | Everyday Rewards (Woolworths) | loyalty | `loyalty` | letter | 2026-12-04 |
 | `experian-au` | Experian | credit-reporting-body | `credit` | letter | 2026-10-24 |
 | `experian-marketing-au` | Experian Data and Marketing | marketing-list, ad-tech | `marketing`, `start-here` | letter | 2026-10-24 |
 | `flybuys-au` | Flybuys | loyalty | `loyalty` | letter | 2026-10-24 |
@@ -93,7 +93,7 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `hudson-au` | Hudson | recruitment | `recruitment` | letter | 2026-10-26 |
 | `iag-au` | NRMA Insurance (IAG) | insurance | `insurers` | letter | 2026-10-26 |
 | `id4me-au` | iD4me | people-search, marketing-list | `people-search`, `start-here` | letter | 2026-10-24 |
-| `indeed-au` | Indeed | recruitment | `recruitment` | its own web form | 2026-10-26 |
+| `indeed-au` | Indeed | recruitment | `recruitment` | its own web form | 2026-12-04 |
 | `infotracer-au` | InfoTracer Australia | people-search | `people-search` | its own email address | 2026-12-04 |
 | `infotrack-au` | InfoTrack | property-data | `property` | letter | 2026-10-24 |
 | `jb-hi-fi-au` | JB Hi-Fi | retail, loyalty | `retail` | letter | 2026-10-26 |
@@ -105,18 +105,18 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `list-factory-au` | List Factory | marketing-list | `marketing` | letter | 2026-10-24 |
 | `liveramp-au` | LiveRamp Australia | ad-tech | `marketing`, `start-here` | letter | 2026-10-24 |
 | `locate-family-au` | Locate Family | people-search | `people-search` | its own web form | 2026-10-25 |
-| `lusha-au` | Lusha | marketing-list | `marketing` | its own web form | 2026-11-15 |
+| `lusha-au` | Lusha | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `macquarie-au` | Macquarie Bank | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
-| `manpowergroup-au` | ManpowerGroup | recruitment | `recruitment` | letter | 2026-10-26 |
-| `medibank-au` | Medibank | insurance | `data-breaches`, `insurers` | letter | 2026-10-26 |
-| `michael-page-au` | Michael Page | recruitment | `recruitment` | letter | 2026-11-02 |
-| `myer-one-au` | MYER one | loyalty | `loyalty` | letter | 2026-10-24 |
+| `manpowergroup-au` | ManpowerGroup | recruitment | `recruitment` | letter | 2026-12-04 |
+| `medibank-au` | Medibank | insurance | `data-breaches`, `insurers` | letter | 2026-12-04 |
+| `michael-page-au` | Michael Page | recruitment | `recruitment` | letter | 2026-12-04 |
+| `myer-one-au` | MYER one | loyalty | `loyalty` | letter | 2026-12-04 |
 | `nab-au` | NAB | financial-services | `banks-and-lenders` | letter | 2026-10-26 |
-| `nib-au` | nib | insurance | `insurers` | letter | 2026-10-26 |
+| `nib-au` | nib | insurance | `insurers` | letter | 2026-12-04 |
 | `nielsen-au` | Nielsen (Australia) | ad-tech |  | letter | 2026-10-24 |
 | `optus-au` | Optus | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-10-26 |
 | `peoplebank-au` | Peoplebank | recruitment | `recruitment` | letter | 2026-10-26 |
-| `peopledatalabs-au` | People Data Labs | marketing-list | `marketing` | its own web form | 2026-11-17 |
+| `peopledatalabs-au` | People Data Labs | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `priceline-pulse-rewards-au` | Priceline Pulse Rewards | loyalty | `loyalty` | letter | 2026-10-24 |
 | `programmed-au` | Programmed | recruitment | `recruitment` | letter | 2026-10-26 |
 | `qantas-frequent-flyer-au` | Qantas Frequent Flyer | loyalty | `data-breaches`, `loyalty` | letter | 2026-10-24 |
@@ -125,20 +125,20 @@ Generated from the register by `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask`; CI
 | `randstad-au` | Randstad | recruitment | `recruitment` | letter | 2026-10-26 |
 | `rea-group-au` | realestate.com.au (REA Group) | property-data | `property` | letter | 2026-10-24 |
 | `records-finder-au` | Records Finder Australia | people-search | `people-search` | its own web form | 2026-11-02 |
-| `robert-half-au` | Robert Half | recruitment | `recruitment` | letter | 2026-10-26 |
+| `robert-half-au` | Robert Half | recruitment | `recruitment` | letter | 2026-12-04 |
 | `robert-walters-au` | Robert Walters | recruitment | `recruitment` | letter | 2026-10-26 |
 | `rocketreach-au` | RocketReach | marketing-list | `marketing` | its own web form | 2026-11-16 |
 | `seek-au` | SEEK | recruitment |  | letter | 2026-10-26 |
 | `smrtr-au` | smrtr | marketing-list, ad-tech | `marketing` | letter | 2026-10-24 |
-| `snovio-au` | Snov.io | marketing-list | `marketing` | its own web form | 2026-11-16 |
+| `snovio-au` | Snov.io | marketing-list | `marketing` | its own web form | 2026-12-04 |
 | `suncorp-au` | Suncorp Insurance (AAMI, GIO, Apia) | insurance | `insurers` | letter | 2026-10-26 |
 | `talefin-au` | TaleFin | credit-reporting-body | `credit` | letter | 2026-10-24 |
 | `talent-international-au` | Talent International | recruitment | `recruitment` | letter | 2026-10-26 |
-| `telstra-au` | Telstra | telecommunications | `telecommunications` | letter | 2026-10-26 |
+| `telstra-au` | Telstra | telecommunications | `telecommunications` | letter | 2026-12-04 |
 | `the-iconic-au` | THE ICONIC | retail, loyalty | `retail` | letter | 2026-10-26 |
 | `thryv-au` | Thryv Australia (White Pages, Yellow Pages) | directory, marketing-list | `marketing`, `start-here` | letter | 2026-10-24 |
 | `ticketek-au` | Ticketek | retail | `data-breaches`, `retail` | letter | 2026-10-26 |
-| `tpg-telecom-au` | TPG Telecom | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-10-26 |
+| `tpg-telecom-au` | TPG Telecom | telecommunications | `data-breaches`, `telecommunications` | letter | 2026-12-04 |
 | `uplead-au` | UpLead | marketing-list | `marketing` | its own web form | 2026-11-16 |
 | `velocity-frequent-flyer-au` | Velocity Frequent Flyer | loyalty | `loyalty` | letter | 2026-10-24 |
 | `westpac-au` | Westpac | financial-services | `banks-and-lenders` | letter | 2026-10-26 |

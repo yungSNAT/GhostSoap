@@ -5,7 +5,7 @@ abn = "48 123 123 124"
 kinds = ["financial-services"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-10-26
+verified_at = 2026-12-04
 sources = ["https://www.commbank.com.au/support/privacy.html", "https://www.commbank.com.au/support/compliments-and-complaints.html"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -36,10 +36,10 @@ levers = []
 
 [[evidence]]
 url = "https://www.commbank.com.au/support/privacy.html"
-checked_at = 2026-10-26
-sha256 = "d6cf8c13ae8585c9b644c42f544deeceadaf960d9656eabbfbf6cab634d351e8"
+checked_at = 2026-12-04
+sha256 = "8a31a3a2cfc55daa46d209c94a4590cf2bb5aa52dd645d8e239c3cb526d8b111"
 
 [[evidence]]
 url = "https://www.commbank.com.au/support/compliments-and-complaints.html"
-checked_at = 2026-10-26
-sha256 = "dca0e32006e8ea84e828fcba6e6303c3a1ed8b08614df08d8fd0f9c2069bff08"
+checked_at = 2026-12-04
+sha256 = "2f38603d84a53ecdc57b9adc9687cfbc5bbe124327bb514d3f63dd921d51ec54"

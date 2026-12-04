@@ -5,7 +5,7 @@ abn = "51 125 633 856"
 kinds = ["insurance"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-10-26
+verified_at = 2026-12-04
 sources = ["https://www.nib.com.au/legal/privacy-policy"]
 levers = ["app7-no-marketing", "app7-source", "app11-destroy", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -31,5 +31,5 @@ levers = []
 
 [[evidence]]
 url = "https://www.nib.com.au/legal/privacy-policy"
-checked_at = 2026-10-26
-sha256 = "e673bb698bff826ee2e66e6e8d609cc6e2ed5c2da77ad974351aab19108df45d"
+checked_at = 2026-12-04
+sha256 = "aa5b1b5a233ed3543e4eb92222aaccf0b8de88682ee117d59857e823fb38279a"

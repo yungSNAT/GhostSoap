@@ -4,7 +4,7 @@ legal_entity = "Lusha Systems Inc. and Lusha Systems Ltd."
 kinds = ["marketing-list"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-11-15
+verified_at = 2026-12-04
 sources = ["https://www.lusha.com/legal/privacy-notice/", "https://www.lusha.com/privacy-center/", "https://www.lusha.com/privacy-center/request-removal/", "https://www.lusha.com/data/"]
 identity_fields = ["email"]
 exemption_risk = "overseas"
@@ -21,15 +21,15 @@ url = "https://www.lusha.com/privacy-center/"
 
 [[evidence]]
 url = "https://www.lusha.com/legal/privacy-notice/"
-checked_at = 2026-11-15
-sha256 = "2d3e73820c317b00bb925a26d14f7f7349923f0e3f313f184bd93349650204fd"
+checked_at = 2026-12-04
+sha256 = "5b01328715aee798df91c1279eccbf5e48dab8490dd1b5592ae618e744f951bc"
 
 [[evidence]]
 url = "https://www.lusha.com/privacy-center/"
-checked_at = 2026-11-15
-sha256 = "c2da438a2d1e4cae2fce8e3669caddcc4926c63bed36ee0c5eb33a5367b07403"
+checked_at = 2026-12-04
+sha256 = "9b02ac2154797d2627fdcae5d3f4fe02745ee50ad0d248028e6a1b8c0d7dc338"
 
 [[evidence]]
 url = "https://www.lusha.com/privacy-center/request-removal/"
-checked_at = 2026-11-15
-sha256 = "d72d062f73a38be0940b2194d5e5b6aea05bb2b9321835166aa0647463c13926"
+checked_at = 2026-12-04
+sha256 = "72c192adcebba3e70753438136630199274a4f1b0777d59c778415e00216464f"

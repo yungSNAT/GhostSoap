@@ -5,8 +5,8 @@ abn = "88 000 014 675"
 kinds = ["loyalty"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-11-02
-sources = ["https://www.woolworthsgroup.com.au/au/en/privacy/privacy-policy.html", "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/FINAL_Woolworths-Group-Privacy-Policy-August-2026.pdf", "https://www.woolworthsgroup.com.au/au/en/privacy.html"]
+verified_at = 2026-12-04
+sources = ["https://www.woolworthsgroup.com.au/au/en/privacy/privacy-policy.html", "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/Woolworths-Group-Privacy-Policy-30-November-2026.pdf", "https://www.woolworthsgroup.com.au/au/en/privacy.html"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
 identity_fields = ["full_name", "email", "phone"]
@@ -32,13 +32,13 @@ levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "
 
 [[evidence]]
 url = "https://www.woolworthsgroup.com.au/au/en/privacy/privacy-policy.html"
-checked_at = 2026-11-02
-sha256 = "853190e0b024601f2c102f0b6ed97bb18b8c51632bdaf6ac02b205aff8a7c3e4"
+checked_at = 2026-12-04
+sha256 = "342a6ad94846227173faa226d67ffdc35d2f35e7d785e66fed6882c3f23823c3"
 
 [[evidence]]
-url = "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/FINAL_Woolworths-Group-Privacy-Policy-August-2026.pdf"
-checked_at = 2026-10-24
-sha256 = "70408cddb998cbffabe6b110d3deccf7cb7b84595f41f5f9e6e74dd2984f8e0b"
+url = "https://www.woolworthsgroup.com.au/content/dam/wwg/privacy/2026/Woolworths-Group-Privacy-Policy-30-November-2026.pdf"
+checked_at = 2026-12-04
+sha256 = "844da85fc4097b3edd60c4407baa1347c65f46e25db0eaece6b3504c2e103f9d"
 
 [[evidence]]
 url = "https://www.woolworthsgroup.com.au/au/en/privacy.html"

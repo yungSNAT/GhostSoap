@@ -5,7 +5,7 @@ abn = "83 004 143 239"
 kinds = ["loyalty"]
 priority = "standard"
 quality = "verified"
-verified_at = 2026-10-24
+verified_at = 2026-12-04
 sources = ["https://www.myer.com.au/content/privacy"]
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement"]
 opt_in_levers = ["app12"]
@@ -33,7 +33,7 @@ preferred = true
 
 [[channels]]
 kind = "post"
-address = "Privacy Officer, Myer Pty Ltd, Level 7, 1000 La Trobe St, Docklands VIC 3008"
+address = "Privacy Officer, Myer Pty Ltd, Level 8, 75 Dorcas St, South Melbourne VIC 3205"
 levers = ["app7-no-marketing", "app7-no-facilitation", "app7-source", "app13", "app13-notify-recipients", "app13-statement", "app12"]
 
 [[channels]]
