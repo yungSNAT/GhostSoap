@@ -433,6 +433,29 @@ fn decodes_references_at_least_as_generously_as_a_browser() {
 }
 
 #[test]
+fn a_tag_ends_where_html_attribute_rules_end_it() {
+    for tag in [
+        "<input a=b=\"c d=\"e><f\" type=file>",
+        "<input =\"a b=\"><c\" type=password>",
+        "<input a==\"b c=\"><d\" type=file>",
+        "<p title = 'a>b' / data-x>",
+        "</p a=\"b>\">",
+        "<a/b=c>",
+        "<a b />",
+        "<a b c>",
+        "<a b =c>",
+        "<a b= >",
+        "<a href=/x/>",
+    ] {
+        let page = format!("{tag}x>");
+        assert_eq!(fields::html_tag_end(&page, 0), Some(tag.len()), "{tag}");
+    }
+    assert_eq!(fields::html_tag_end("<a b=\">", 0), None);
+    // The reader's own end, kept for the weekly check, differs on the first.
+    assert_eq!(tag_end("<input a=b=\"c d=\"e><f\" type=file>", 0), Some(19));
+}
+
+#[test]
 fn crude_runs_skip_nothing_and_stay_within_twice_the_page() {
     assert_eq!(
         crude_runs("<!-- <input type=file> --><label>Pass<b>port</b></label><OPTION>Id&#32;card"),

@@ -277,14 +277,20 @@ fn check_form_without_a_page_names_the_forms_and_their_levers() {
 fn check_form_reads_a_page_for_a_form_outside_the_register() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("app.html");
-    std::fs::write(&page, "<div id=app></div><script>draw()</script>").unwrap();
+    let html = "<div id=app></div><script>draw()</script><IFRAME src=/f></iframe><frameset>";
+    std::fs::write(&page, html).unwrap();
     let page = page.to_str().unwrap();
     let out = check_form(&["HTTPS://forms.example.com/remove", "--page", page]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("Not in the register, so no request is recorded for this form.\nForm: HTTPS://forms.example.com/remove\n"));
     assert!(
-        stdout.contains("Fields in the saved page: 0\n  none found: a script may draw the form or a frame may hold it.")
+        stdout.contains(
+            "Fields in the saved page: 0\n  none found: a script may draw the form or a frame \
+             may hold it. Save the page again once the form shows.\nFrames in the saved page: 1; \
+             their forms are not read\n"
+        ),
+        "{stdout}"
     );
     // It cannot know that the form needs no account or identity document, so it never says so.
     assert!(stdout.contains(
@@ -297,6 +303,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     assert_eq!(json["entries"], serde_json::json!([]));
     assert_eq!(json["page"]["account"], serde_json::Value::Null);
     assert_eq!(json["page"]["identity_document"], serde_json::Value::Null);
+    assert_eq!(json["page"]["frames"], 1);
 }
 
 #[test]
@@ -319,34 +326,12 @@ fn check_form_says_unclear_when_the_crude_scan_finds_what_the_reader_did_not() {
         ),
         "{stdout}"
     );
+    assert!(!stdout.contains("Frames"), "{stdout}");
     let json = check_form(&["apollo-au", "--page", page, "--json"]);
     let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
     assert_eq!(json["page"]["fields"][0]["name"], "");
     assert_eq!(json["page"]["account"], true);
     assert_eq!(json["page"]["identity_document"], "unclear");
-}
-
-#[test]
-fn check_form_counts_the_frames_whose_forms_it_does_not_read() {
-    let tmp = tempfile::tempdir().unwrap();
-    let page = tmp.path().join("framed.html");
-    std::fs::write(
-        &page,
-        "<input name=q><iframe src=\"https://forms.example/1\"></iframe><FRAME src=x><frameset>",
-    )
-    .unwrap();
-    let page = page.to_str().unwrap();
-    let stdout = text(&check_form(&["apollo-au", "--page", page]).stdout);
-    assert!(
-        stdout.contains("  q\nFrames in the saved page: 2; a form inside a frame is not read\n"),
-        "{stdout}"
-    );
-    let json = check_form(&["apollo-au", "--page", page, "--json"]);
-    let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-    assert_eq!(json["page"]["frames"], 2);
-    std::fs::write(&page, "<input name=q>").unwrap();
-    let stdout = text(&check_form(&["apollo-au", "--page", page]).stdout);
-    assert!(!stdout.contains("Frames in the saved page"), "{stdout}");
 }
 
 #[test]

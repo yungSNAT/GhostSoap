@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use super::{
     SKIPPED, Tag, attribute, comment_end, decode_entities, entity, main_text, or_end, raw_text_end,
-    skip_element, tag_at, tag_end,
+    skip_element, tag_at,
 };
 
 /// `input` types a user does not type into or choose.
@@ -62,10 +62,12 @@ pub fn fields(html: &str) -> Vec<Field> {
 /// named or not, in page order, ignoring comments and skipped elements: the fields a page
 /// serves without running a script. Labels are slices of the page, each given to one field,
 /// so memory is linear in the page's size and time near-linear. Also whether the reader met markup it
-/// does not fully handle, where a browser may read the page otherwise: a comment with no
-/// `-->` or holding `--!>`, a numeric character reference in a field or label that it does
-/// not decode, an end tag that closes nothing it tracks, or a tag or element left open at
-/// the end of the page.
+/// does not fully handle, where a browser may read the page otherwise: a tag that HTML's
+/// attribute rules end elsewhere, a comment with no `-->` or holding `--!>`, a numeric
+/// character reference in a field or label that it does not decode, a stray end tag of a
+/// skipped element, `textarea`, `label`, `fieldset`, `select`, `datalist` or `output`, or a
+/// tag, `label`, `fieldset` or element it skips or reads as a value left open at the end of
+/// the page.
 pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
@@ -85,7 +87,7 @@ pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
         let element = tag.name.as_str();
         let skipped = SKIPPED.contains(&element);
         // A skipped element or `textarea` is read past whole, so its end tag here is stray.
-        unsure |= tag.unterminated || tag.closing && (skipped || element == "textarea");
+        unsure |= misread(&lower, j, &tag) || tag.closing && (skipped || element == "textarea");
         let source = &html[j..tag.end];
         let hidden = !tag.closing
             && element.starts_with(|c: char| c.is_ascii_alphabetic())
@@ -125,7 +127,7 @@ pub fn read_fields(html: &str) -> (Vec<Field>, bool) {
             fields.extend(control(source, element, !hidden && fieldsets.disabled == 0));
         }
     }
-    unsure |= labels.value.is_some();
+    unsure |= labels.value.is_some() || labels.open.is_some() || !fieldsets.open.is_empty();
     labels.name(&mut fields);
     (fields, unsure)
 }
@@ -174,7 +176,7 @@ pub fn has_file_input(html: &str) -> (bool, bool) {
             i = j + 1;
             continue;
         };
-        unsure |= tag.unterminated;
+        unsure |= misread(&lower, j, &tag);
         let raw = ["textarea", "script", "style"].contains(&tag.name.as_str());
         i = match tag.name.as_str() {
             _ if tag.closing => {
@@ -214,7 +216,7 @@ struct Labels {
 impl Labels {
     /// Note a `select`, `datalist` or `output` start or end `tag`: the contents of the
     /// outermost, up to the end tag the page's own tags give it (not one inside a comment),
-    /// are a value. Returns whether it is an end tag with none open.
+    /// are a value. Returns whether it is an end tag that does not close the open one.
     fn value(&mut self, tag: &Tag) -> bool {
         match &self.value {
             None if tag.closing => return true,
@@ -224,7 +226,7 @@ impl Labels {
                 self.value = None;
                 self.cut(start..tag.end);
             }
-            Some(_) => {}
+            Some(_) => return tag.closing,
         }
         false
     }
@@ -323,29 +325,116 @@ fn control(source: &str, element: &str, shown: bool) -> Option<Field> {
 /// The start tags of `input`, `select`, `textarea` and `option` elements and the `label`
 /// elements of a page, found by plain text search with nothing skipped as hidden, commented
 /// or raw text, each lowercased with its character references decoded by [`decode_any`]. A
-/// start tag runs to the later of its `>` and the next `<`, a label to its `</label`, each
-/// no further than the next of its kind, so the runs together are at most twice the page.
+/// start tag runs to the later of the `>` that HTML's attribute rules end it at
+/// ([`html_tag_end`]) and the next `<`, a label to its `</label`, each no further than the
+/// next of its kind, so the runs together are at most twice the page.
 pub fn crude_runs(html: &str) -> Vec<String> {
     let lower = html.to_ascii_lowercase();
     let mut runs = Vec::new();
     for names in [&["label"][..], &["input", "select", "textarea", "option"]] {
-        let starts: Vec<usize> = lower
-            .match_indices('<')
-            .map(|(j, _)| j)
-            .filter(|&j| names.iter().any(|name| lower[j + 1..].starts_with(name)))
-            .collect();
-        for (n, &j) in starts.iter().enumerate() {
-            let run = &lower[j..starts.get(n + 1).copied().unwrap_or(lower.len())];
+        for (j, run) in tags_named(&lower, names, |_| true) {
             let end = if names == ["label"] {
                 run.find("</label").unwrap_or(run.len())
             } else {
                 let text = run[1..].find('<').map_or(run.len(), |k| k + 1);
-                tag_end(run, 0).unwrap_or(run.len()).max(text)
+                html_tag_end(run, 0).unwrap_or(run.len()).max(text)
             };
             runs.push(decode_any(&html[j..j + end]).to_lowercase());
         }
     }
     runs
+}
+
+/// Each `<` in `lower` that starts one of `names` with `next` true of the byte after the
+/// name (or none), and the text from it to the next such `<`.
+fn tags_named<'a>(
+    lower: &'a str,
+    names: &[&str],
+    next: impl Fn(Option<u8>) -> bool,
+) -> Vec<(usize, &'a str)> {
+    let starts: Vec<usize> = lower
+        .match_indices('<')
+        .map(|(j, _)| j)
+        .filter(|&j| {
+            names.iter().any(|name| {
+                lower[j + 1..]
+                    .strip_prefix(name)
+                    .is_some_and(|rest| next(rest.bytes().next()))
+            })
+        })
+        .collect();
+    let ends = starts.iter().skip(1).copied().chain([lower.len()]);
+    starts
+        .iter()
+        .zip(ends)
+        .map(|(&j, end)| (j, &lower[j..end]))
+        .collect()
+}
+
+/// How many `iframe` and `frame` start tags the page holds, by plain text search, and
+/// whether one has `srcdoc`, which writes a whole page into the attribute: a form framed in
+/// either is not read.
+pub fn frames(html: &str) -> (usize, bool) {
+    let lower = html.to_ascii_lowercase();
+    let boundary = |b: Option<u8>| b.is_none_or(|b| b.is_ascii_whitespace() || b"/>".contains(&b));
+    let frames = tags_named(&lower, &["iframe", "frame"], boundary);
+    let srcdoc = frames
+        .iter()
+        .any(|(_, run)| run[..html_tag_end(run, 0).unwrap_or(run.len())].contains("srcdoc"));
+    (frames.len(), srcdoc)
+}
+
+/// Whether `tag`, found at `at`, has no `>`, or is an element's tag that HTML's attribute
+/// rules end other than where the reader's own tag end does, as a quote inside an unquoted
+/// value can make them.
+fn misread(lower: &str, at: usize, tag: &Tag) -> bool {
+    tag.unterminated
+        || tag.name.starts_with(|c: char| c.is_ascii_alphabetic())
+            && html_tag_end(&lower[..tag.end], at) != Some(tag.end)
+}
+
+/// Where HTML's tokeniser is within a tag.
+#[derive(Clone, Copy)]
+enum In {
+    TagName,
+    /// Before an attribute name, after a quoted value or after a `/`.
+    Gap,
+    Name,
+    AfterName,
+    BeforeValue,
+    Quoted(u8),
+    Unquoted,
+}
+
+/// The index just past the `>` that ends the start or end tag at `from`, which holds `<`,
+/// as HTML's attribute states end it, or `None` if `lower` ends first. A quote opens a
+/// value only straight after the `=` that follows an attribute name (white space between
+/// allowed), an unquoted value runs to white space or `>`, and an `=` that starts a name is
+/// part of it. The reader's own tag end instead opens a value at any `=` and quote.
+pub(super) fn html_tag_end(lower: &str, from: usize) -> Option<usize> {
+    let bytes = lower.as_bytes();
+    let mut state = In::TagName;
+    let mut i = from + 1 + usize::from(bytes.get(from + 1) == Some(&b'/'));
+    while let Some(&b) = bytes.get(i) {
+        i += 1;
+        let space = b.is_ascii_whitespace();
+        state = match (state, b) {
+            (In::Quoted(quote), _) if b == quote => In::Gap,
+            (In::Quoted(_), _) => state,
+            (_, b'>') => return Some(i),
+            (In::BeforeValue, b'"' | b'\'') => In::Quoted(b),
+            (In::TagName | In::Unquoted, _) if space => In::Gap,
+            (In::TagName | In::Gap | In::Name | In::AfterName, b'/') => In::Gap,
+            (In::TagName | In::Unquoted, _) => state,
+            (In::Name | In::AfterName, b'=') => In::BeforeValue,
+            (In::Name, _) if space => In::AfterName,
+            (In::Name, _) => state,
+            (In::Gap | In::AfterName | In::BeforeValue, _) if space => state,
+            (In::BeforeValue, _) => In::Unquoted,
+            (In::Gap | In::AfterName, _) => In::Name,
+        };
+    }
+    None
 }
 
 /// Whether [`decode_entities`] decodes every numeric character reference in `text`; a

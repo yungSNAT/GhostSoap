@@ -170,6 +170,17 @@ fn an_upload_behind_a_long_reference_still_counts() {
 }
 
 #[test]
+fn counts_frames_and_a_srcdoc_frame_is_unclear() {
+    let page = read("<IFRAME src=a></iframe><frame/><frameset><iframes><iframe");
+    assert_eq!(page.frames, 3);
+    assert_eq!(page.account, Answer::Unclear); // the last tag is unterminated
+    let page = read("<iframe src=\"https://forms.example/1\" title=srcdoc></iframe>");
+    assert_eq!((page.frames, page.account), (1, Answer::Unclear));
+    let page = read("<iframe src=\"https://forms.example/1\"></iframe><p>srcdoc</p>");
+    assert_eq!((page.frames, page.account), (1, Answer::NoneFound));
+}
+
+#[test]
 fn an_upload_after_an_abrupt_comment_still_counts() {
     for html in ["<!--><input type=file>", "<!---><input type=file>"] {
         assert_eq!(read(html).identity_document, Answer::Yes, "{html}");

@@ -52,6 +52,8 @@ pub struct FormPage {
     /// A file upload anywhere in the page, shown or not, or a field naming an identity
     /// document.
     pub identity_document: Answer,
+    /// How many `iframe` and `frame` tags the page holds: a form inside one is not read.
+    pub frames: usize,
 }
 
 impl FormPage {
@@ -75,6 +77,8 @@ pub fn read(page: &str) -> FormPage {
         })
         .collect();
     let (upload, unsure_upload) = html::has_file_input(page);
+    // A frame's `srcdoc` holds a page of its own, which neither scan reads.
+    let (frames, srcdoc) = html::frames(page);
     // The crude scan: signs in the tags and labels as written, hidden, commented or not.
     let (mut crude_upload, mut crude_password, mut crude_document) = (false, false, false);
     for run in html::crude_runs(page) {
@@ -89,7 +93,7 @@ pub fn read(page: &str) -> FormPage {
     let answer = |found: bool, sign: bool| {
         if found {
             Answer::Yes
-        } else if sign || unsure || unsure_upload {
+        } else if sign || unsure || unsure_upload || srcdoc {
             Answer::Unclear
         } else {
             Answer::NoneFound
@@ -108,6 +112,7 @@ pub fn read(page: &str) -> FormPage {
             crude_upload || crude_document,
         ),
         fields,
+        frames,
     }
 }
 

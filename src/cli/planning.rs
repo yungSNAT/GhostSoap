@@ -106,8 +106,8 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
     }
     println!(
         "HadesHelm sent nothing and read no profile. It reads the saved page's fields by their \
-         words, not hidden sections, forms a script draws, later steps or the page's text, so \
-         check the form itself before you fill it in."
+         words, not hidden sections, forms a script draws, a form inside a frame, later steps or \
+         the page's text, so check the form itself before you fill it in."
     );
     Ok(())
 }
@@ -172,8 +172,8 @@ fn address_key(url: &str) -> String {
     )
 }
 
-/// Read a saved form page, refusing one over [`MAX_PAGE`], in UTF-16 or saved as a single
-/// file (MHTML).
+/// Read a saved form page, refusing one over [`MAX_PAGE`], in UTF-16, holding an escape
+/// byte or saved as a single file (MHTML).
 fn read_page(path: &Path) -> Result<form::FormPage, String> {
     use std::io::Read;
     let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
@@ -189,13 +189,15 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
             path.display()
         ));
     }
-    // HTML holds no NUL byte; UTF-16 text holds one in every other byte of its markup.
+    // HTML holds no NUL byte; UTF-16 text holds one in every other byte of its markup. An
+    // ISO-2022 page's escape sequences vanish as a browser decodes it, even inside a tag.
     if bytes.starts_with(&[0xFE, 0xFF])
         || bytes.starts_with(&[0xFF, 0xFE])
         || bytes.iter().take(512).any(|&b| b == 0)
+        || bytes.contains(&0x1B)
     {
         return Err(format!(
-            "{} is not UTF-8 text (it looks like UTF-16); save the form page again as HTML in UTF-8",
+            "{} is not UTF-8 text (it looks like UTF-16 or ISO-2022); save the form page again as HTML in UTF-8",
             path.display()
         ));
     }
@@ -274,8 +276,11 @@ fn print_form_page(page: &form::FormPage) {
     }
     if page.fields.is_empty() {
         println!(
-            "  none found: a script may draw the form. Save the page again once the form shows."
+            "  none found: a script may draw the form or a frame may hold it. Save the page again once the form shows."
         );
+    }
+    if let n @ 1.. = page.frames {
+        println!("Frames in the saved page: {n}; their forms are not read");
     }
     let personal: Vec<String> = page.personal().into_iter().map(named).collect();
     let listed = if personal.is_empty() {
@@ -341,6 +346,7 @@ fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value
             "personal": page.personal(),
             "account": found(page.account),
             "identity_document": found(page.identity_document),
+            "frames": page.frames,
         })
     });
     json!({ "entries": entries, "page": page })
