@@ -210,10 +210,10 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
     Ok(form::read(&String::from_utf8_lossy(&bytes)))
 }
 
-/// Text from a saved page as it may be shown: each control, bidirectional, line separator,
-/// invisible or blank-looking character written as its `\u{..}` escape and each run of
-/// other whitespace as one space, so the page can neither forge nor hide nor reorder a
-/// line, cut at [`MAX_LABEL`] characters.
+/// Text from a saved page as it may be shown: each control, bidirectional and line
+/// separator character, and the invisible or blank-looking ones listed below, written as
+/// its `\u{..}` escape and each run of other whitespace as one space, so the page can
+/// neither forge nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
 fn visible(text: &str) -> String {
     let mut shown = String::new();
     let mut space = false;
