@@ -119,9 +119,9 @@ pub fn run(cli: Cli) -> ExitCode {
         Some(Command::Init { passphrase_stdin }) => init(passphrase_stdin),
         Some(Command::Plan { selection, json }) => {
             if json {
-                show_plan_json(&selection.selection())
+                show_plan_json(&selection.selection(), &selection.exclude_entry)
             } else {
-                show_plan(&selection.selection())
+                show_plan(&selection.selection(), &selection.exclude_entry)
             }
         }
         Some(Command::Scan(args)) => scan(&args),
@@ -134,6 +134,7 @@ pub fn run(cli: Cli) -> ExitCode {
             passphrase_stdin,
         }) => draft(
             &selection.selection(),
+            &selection.exclude_entry,
             out,
             Output {
                 format,
@@ -157,8 +158,9 @@ pub fn run(cli: Cli) -> ExitCode {
         Some(Command::Reply(args)) => reply(&args),
         Some(Command::Status {
             due,
+            json,
             passphrase_stdin,
-        }) => status(due, passphrase_stdin),
+        }) => status(due, json, passphrase_stdin),
         Some(Command::Checklist(args)) => checklist(&args),
         Some(Command::Law { json, replies }) => {
             match (replies, json) {
@@ -174,8 +176,8 @@ pub fn run(cli: Cli) -> ExitCode {
             command: RegistryCommand::Check { path },
         }) => return registry_command(path),
         Some(Command::Registry {
-            command: RegistryCommand::List { kind, json },
-        }) => list_register(kind, json),
+            command: RegistryCommand::List { kind, query, json },
+        }) => list_register(kind, &query, json),
         Some(Command::Demo(args)) => run_demo(&args),
         Some(Command::Audit(args)) => audit_command(&args),
         Some(Command::Completions { shell }) => {

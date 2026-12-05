@@ -143,7 +143,7 @@ pub(super) fn due_text(due: Due) -> String {
 /// List every request that is not history, by action state and then in the order drafted,
 /// or with `due_only` only those with a date, soonest first. A state that cannot be read is
 /// reported as DEGRADED with unknown counts, never as nothing to do.
-pub(super) fn status(due_only: bool, passphrase_stdin: bool) -> Result<(), String> {
+pub(super) fn status(due_only: bool, json: bool, passphrase_stdin: bool) -> Result<(), String> {
     let loaded = state::data_dir().and_then(|dir| {
         let passphrase = Input::new(passphrase_stdin).passphrase("Passphrase: ")?;
         state::load(&dir, passphrase)
@@ -151,8 +151,16 @@ pub(super) fn status(due_only: bool, passphrase_stdin: bool) -> Result<(), Strin
     let state = match loaded {
         Ok(state) => state,
         Err(e) => {
-            println!("DEGRADED: {e}");
-            println!("{}", counts(|_| "?".to_owned()));
+            if json {
+                println!(
+                    "{}",
+                    json!({"degraded": true, "counts": null, "requests": null})
+                );
+                eprintln!("DEGRADED: {e}");
+            } else {
+                println!("DEGRADED: {e}");
+                println!("{}", counts(|_| "?".to_owned()));
+            }
             return Err("the state could not be read, so this is not an all-clear".to_owned());
         }
     };
@@ -165,34 +173,74 @@ pub(super) fn status(due_only: bool, passphrase_stdin: bool) -> Result<(), Strin
             rows.push((request.action(sent, due, today), due, message, request));
         }
     }
-    println!(
-        "{}",
-        counts(|a| rows.iter().filter(|r| r.0 == a).count().to_string())
-    );
-    if rows.is_empty() {
-        println!(
-            "Nothing tracked yet: no letter has been drafted, so these counts are not an \
-             all-clear. `hadeshelm plan` shows the letters it would draft."
-        );
-        return Ok(());
+    print_status(rows, due_only, json, !state.messages.is_empty());
+    Ok(())
+}
+
+type StatusRow<'a> = (tracker::Action, Due, &'a Message, &'a tracker::Request);
+
+fn print_status(mut rows: Vec<StatusRow<'_>>, due_only: bool, json: bool, has_history: bool) {
+    let count = |a| rows.iter().filter(|r| r.0 == a).count();
+    let totals = json.then(|| {
+        ACTIONS
+            .iter()
+            .map(|&a| (action_name(a), count(a)))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    });
+    if !json {
+        println!("{}", counts(|a| count(a).to_string()));
     }
+    let no_requests = rows.is_empty();
     if due_only {
         rows.retain(|row| due_date(row.1).is_some());
         rows.sort_by_key(|row| due_date(row.1));
     } else {
         rows.sort_by_key(|row| row.0);
     }
-    for &(action, due, message, request) in &rows {
-        println!("{}", status_line(action, due, message, request));
-    }
-    if rows.iter().any(|row| matches!(row.1, Due::Statutory(_))) {
-        println!(
+    let notice = if no_requests && has_history {
+        Some("No current requests. Earlier records remain in the history.")
+    } else if no_requests {
+        Some(
+            "Nothing tracked yet: no letter has been drafted, so these counts are not an \
+             all-clear. `hadeshelm plan` shows the letters it would draft.",
+        )
+    } else if rows.iter().any(|row| matches!(row.1, Due::Statutory(_))) {
+        Some(
             "A law's last day is moved past a weekend; a public holiday where the business acts \
              moves it to the next working day, which HadesHelm does not know (Acts \
-             Interpretation Act 1901 s 36(2))."
+             Interpretation Act 1901 s 36(2)).",
+        )
+    } else {
+        None
+    };
+    if let Some(counts) = totals {
+        let requests: Vec<_> = rows.into_iter().map(status_row_json).collect();
+        println!(
+            "{}",
+            json!({"degraded": false, "counts": counts, "requests": requests, "notice": notice})
         );
+    } else {
+        for &(action, due, message, request) in &rows {
+            println!("{}", status_line(action, due, message, request));
+        }
+        if let Some(notice) = notice {
+            println!("{notice}");
+        }
     }
-    Ok(())
+}
+
+fn status_row_json((action, due, message, request): StatusRow<'_>) -> Value {
+    let due_kind = match due {
+        Due::Statutory(_) => "statutory",
+        Due::Guide(_) => "oaic-guide",
+        Due::Unknown => "business-days",
+        Due::None => "none",
+    };
+    json!({
+        "tag": message.tag, "entry": message.entry, "lever": request.lever.name(),
+        "status": named(request.status(message.sent().is_some())), "action": action_name(action),
+        "due_kind": due_kind, "due_date": due_date(due), "unfinished": message.unfinished
+    })
 }
 
 pub(super) fn checklist(args: &ChecklistArgs) -> Result<(), String> {

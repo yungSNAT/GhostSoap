@@ -6,20 +6,29 @@
 
 use super::*;
 
-pub(super) fn list_register(kind: Option<Kind>, json: bool) -> Result<(), String> {
+pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Result<(), String> {
     let register = built_in_register()?;
-    let keep = |e: &&Entry| kind.is_none_or(|k| e.kinds.contains(&k));
+    let query = query.trim().to_lowercase();
+    let show_packs = kind.is_none() && query.is_empty();
+    let mut entries = register
+        .entries
+        .values()
+        .filter(|entry| {
+            kind.is_none_or(|k| entry.kinds.contains(&k))
+                && (query.is_empty()
+                    || [&entry.id, &entry.name, &entry.legal_entity]
+                        .iter()
+                        .any(|field| field.to_lowercase().contains(&query)))
+        })
+        .peekable();
     if json {
         let packs: Vec<Value> = register
             .packs
             .values()
-            .filter(|_| kind.is_none())
+            .filter(|_| show_packs)
             .map(|p| json!({ "id": p.id, "name": p.name, "description": p.description, "entries": p.entries }))
             .collect();
-        let entries: Vec<Value> = register
-            .entries
-            .values()
-            .filter(keep)
+        let entries: Vec<Value> = entries
             .map(|e| {
                 json!({
                     "id": e.id,
@@ -33,7 +42,7 @@ pub(super) fn list_register(kind: Option<Kind>, json: bool) -> Result<(), String
         println!("{}", json!({ "packs": packs, "entries": entries }));
         return Ok(());
     }
-    for pack in register.packs.values().filter(|_| kind.is_none()) {
+    for pack in register.packs.values().filter(|_| show_packs) {
         println!(
             "pack    {}: {} ({} entries)",
             pack.id,
@@ -41,15 +50,18 @@ pub(super) fn list_register(kind: Option<Kind>, json: bool) -> Result<(), String
             pack.entries.len()
         );
     }
-    for entry in register.entries.values().filter(keep) {
+    if !query.is_empty() && entries.peek().is_none() {
+        eprintln!("No matching entries.");
+    }
+    for entry in entries {
         println!("entry   {}: {}", entry.id, entry.name);
     }
     Ok(())
 }
 
-pub(super) fn show_plan(selection: &Selection) -> Result<(), String> {
+pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(), String> {
     let register = built_in_register()?;
-    let steps = plan::plan(&register, selection)?;
+    let steps = plan::plan_excluding(&register, selection, exclude)?;
     for step in &steps {
         match step {
             Step::Letter {
@@ -82,9 +94,9 @@ pub(super) fn show_plan(selection: &Selection) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) fn show_plan_json(selection: &Selection) -> Result<(), String> {
+pub(super) fn show_plan_json(selection: &Selection, exclude: &[String]) -> Result<(), String> {
     let register = built_in_register()?;
-    let steps: Vec<Value> = plan::plan(&register, selection)?
+    let steps: Vec<Value> = plan::plan_excluding(&register, selection, exclude)?
         .iter()
         .map(step_json)
         .collect();

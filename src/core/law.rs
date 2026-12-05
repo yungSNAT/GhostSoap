@@ -246,7 +246,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             Some(
                 "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate minimum details or sighting before document copies).",
             ),
-            "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in HadesHelm), then record the follow-up outcome.",
+            "Ask what the business needs to verify and whether it can check details it already holds or sight a document. If you continue, use its verified contact channel. Keep document numbers out of HadesHelm and record the outcome.",
         ),
         Status::ChargeQuoted => (
             "charge-quoted",
@@ -381,7 +381,7 @@ pub fn reason_guide(reason: Reason) -> ReplyGuide {
             Some(
                 "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate verification); paragraphs 12.18, 12.21, 13.20 and 13.22 (no mandatory form or reason).",
             ),
-            "Check which identity fields the register lists and reply directly with proportionate verification if you choose to continue.",
+            "Check the identity fields in the register. Ask which details did not match and whether the business can verify you from its existing records or by sighting a document. You can then decide whether to continue.",
         ),
         Reason::Other => (
             "other",
@@ -417,6 +417,24 @@ mod tests {
     use crate::core::named;
 
     use super::*;
+
+    #[test]
+    fn verification_replies_offer_options_besides_sending_a_copy() {
+        for guide in [
+            status_guide(Status::IdRequested),
+            reason_guide(Reason::InsufficientVerification),
+        ] {
+            assert!(guide.next.contains("sight"));
+            assert!(
+                guide.next.contains("already holds") || guide.next.contains("existing records")
+            );
+        }
+        assert!(
+            status_guide(Status::IdRequested)
+                .next
+                .contains("Keep document numbers out")
+        );
+    }
 
     #[test]
     fn reply_guide_covers_every_status_and_reason_by_exact_name() {

@@ -53,6 +53,50 @@ fn setup_escalated_vault(home: &Path) -> (String, String) {
 }
 
 #[test]
+fn draft_omits_the_excluded_recipient() {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path().join("home");
+    let drafts = tmp.path().join("drafts");
+    init(&home);
+    let pass = format!("{PASSPHRASE}\n");
+    let args = [
+        "draft",
+        "--entry",
+        "cotality-au",
+        "--entry",
+        "acceleon-au",
+        "--exclude-entry",
+        "acceleon-au",
+        "--format",
+        "eml",
+        "--out",
+        drafts.to_str().unwrap(),
+        "--passphrase-stdin",
+    ];
+    let out = hadeshelm(&home, &args, &pass);
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    let files = emls(&drafts);
+    assert_eq!(files.len(), 1);
+    let letter = fs::read_to_string(&files[0]).unwrap().to_lowercase();
+    assert!(
+        letter
+            .lines()
+            .any(|line| line == "to: au-privacy@cotality.com")
+    );
+    assert!(!letter.contains("acceleon"));
+    let listed = hadeshelm(&home, &["status", "--json", "--passphrase-stdin"], &pass);
+    assert!(listed.status.success(), "{}", text(&listed.stderr));
+    let status: serde_json::Value = serde_json::from_slice(&listed.stdout).unwrap();
+    let requests = status["requests"].as_array().unwrap();
+    assert_eq!(requests.len(), 3);
+    assert!(
+        requests
+            .iter()
+            .all(|r| r["entry"] == "cotality-au" && r["status"] == "drafted")
+    );
+}
+
+#[test]
 fn draft_format_eml_file_and_raw_copy_match_byte_for_byte() {
     let tmp = tempfile::tempdir().unwrap();
     let (home, eml_dir) = (tmp.path().join("home"), tmp.path().join("eml"));
