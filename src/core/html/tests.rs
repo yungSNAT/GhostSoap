@@ -91,9 +91,22 @@ fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
 fn a_label_leaves_out_what_is_hidden_inside_it() {
     let html = "<label for=x>Note <textarea hidden>Kim</textarea></label><input id=x name=y>\
         <label>Country <select hidden name=c><option>AU</select><input name=q></label>\
-        <label>Email <span hidden>passport required</span><input name=e></label>";
+        <label>Email <span hidden>passport required</span><input name=e></label>\
+        <label>Given <svg hidden></svg> name <input name=g></label>\
+        <label>Family <template hidden>x</template> name <input name=f></label>";
     let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
-    assert_eq!(labels, ["Note", "Country", "Email"]);
+    assert_eq!(
+        labels,
+        ["Note", "Country", "Email", "Given name", "Family name"]
+    );
+}
+
+#[test]
+fn an_unclosed_hidden_option_ends_at_the_next_option() {
+    let html = "<select name=s><option hidden>Choose<option>AU</select>\
+        <label>Later <input name=l></label>";
+    assert_eq!(field_names(html), ["s", "l"]);
+    assert_eq!(fields(html)[1].label, "Later");
 }
 
 #[test]

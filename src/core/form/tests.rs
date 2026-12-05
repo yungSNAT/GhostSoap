@@ -33,6 +33,11 @@ fn any_file_input_means_an_identity_document() {
 #[test]
 fn names_identity_documents_by_their_many_words() {
     for words in [
+        "Driver licence",
+        "Passport number",
+        "Medicare card",
+        "Proof of identity",
+        "Tax file number",
         "Photo ID",
         "Proof of ID",
         "id_card",
