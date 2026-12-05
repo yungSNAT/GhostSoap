@@ -181,7 +181,7 @@ fn empty_register_directory_is_rejected() {
     assert!(text(&out.stdout).contains("errors: 1,"));
 }
 
-const SAVED_FORM: &str = "tests/fixtures/forms/opt-out.html";
+const SAVED_FORM: &str = "tests/fixtures/forms/opt-out.html.txt";
 const EXPERIAN_FORM: &str = "https://www.experian.com.au/data-and-marketing/consumer-opt-out";
 
 /// `hadeshelm registry check-form` with `args`, in a data folder that holds nothing.

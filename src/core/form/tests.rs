@@ -1,6 +1,6 @@
 use super::*;
 
-const SAVED: &str = include_str!("../../../tests/fixtures/forms/opt-out.html");
+const SAVED: &str = include_str!("../../../tests/fixtures/forms/opt-out.html.txt");
 
 fn asks(page: &FormPage) -> Vec<(&str, Option<Personal>, bool)> {
     page.fields
