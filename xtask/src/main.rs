@@ -30,7 +30,7 @@ mod no_network;
 mod registry_table;
 #[cfg(test)]
 mod site_register;
-mod text;
+use hadeshelm::core::html as text;
 
 use std::collections::BTreeMap;
 use std::path::Path;

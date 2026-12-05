@@ -441,4 +441,25 @@ pub enum RegistryCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Show what a business's web form would ask of you, without sending anything.
+    ///
+    /// Names the form's address and the requests the register says it carries. With
+    /// --page, it also reads a copy of the form page you saved from your browser and lists
+    /// its fields: which are required, which ask for personal details, and whether the form
+    /// needs an account or an identity document ('yes', 'unclear' or 'none found in the
+    /// saved page', never 'no'; a file upload it finds counts). 'None found' means only that
+    /// this reader found none: look at the form yourself before you send anything.
+    /// HadesHelm makes no connection, submits nothing and reads no profile. It does not
+    /// read hidden sections, forms a script draws, a form inside a frame, later steps or the
+    /// page's text. Page text is shown with control characters escaped.
+    CheckForm {
+        /// A register entry's ID, or a form's address (http or https only).
+        target: String,
+        /// A copy of the form page saved from your browser (HTML, at most 5 MiB).
+        #[arg(long)]
+        page: Option<PathBuf>,
+        /// Print JSON for scripts and AI agents.
+        #[arg(long)]
+        json: bool,
+    },
 }

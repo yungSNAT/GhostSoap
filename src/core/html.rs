@@ -2,22 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Page text normalisation for evidence hashes, as specified in `registry/README.md`.
+//! Page text normalisation for evidence hashes, as specified in `registry/README.md`, and
+//! the fields a form page serves. It reads markup as text: it runs no script and fetches
+//! nothing.
+
+mod fields;
+
+pub use fields::{
+    Field, crude_runs, decode_any, field_names, fields, frames, has_file_input, read_fields,
+};
 
 /// Elements whose content is never page text.
 const SKIPPED: [&str; 6] = ["script", "style", "noscript", "template", "svg", "iframe"];
 /// Skipped elements whose content is raw text, which ends at the first matching end tag.
 const RAW_TEXT: [&str; 4] = ["script", "style", "noscript", "iframe"];
-/// `input` types a user does not type into or choose.
-const NOT_FILLED: [&str; 5] = ["hidden", "submit", "reset", "button", "image"];
-/// Elements without contents or an end tag.
-const VOID: [&str; 13] = [
-    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track",
-    "wbr",
-];
-/// `input` types that ignore `readonly`.
-const NOT_READONLY: [&str; 5] = ["checkbox", "radio", "file", "range", "color"];
-
 /// Whether a response is HTML: its media type names HTML in any letter case or, with no
 /// `Content-Type`, its body starts like an HTML document.
 pub fn is_html(content_type: Option<&str>, body: &[u8]) -> bool {
@@ -37,8 +35,10 @@ struct Tag {
     name: String,
     closing: bool,
     self_closing: bool,
-    /// Index just past the tag's `>`.
+    /// Index just past the tag's `>`, or the end of the document if it has none.
     end: usize,
+    /// It has no `>`: it runs to the end of the document.
+    unterminated: bool,
 }
 
 /// The tag starting at `from`, which holds `<`, or `None` if that `<` is text: markup
@@ -51,7 +51,7 @@ fn tag_at(lower: &str, from: usize) -> Option<Tag> {
     if !(first.is_ascii_alphabetic() || !closing && (first == b'!' || first == b'?')) {
         return None;
     }
-    let end = tag_end(lower, from);
+    let (end, unterminated) = tag_end(lower, from).map_or((lower.len(), true), |end| (end, false));
     let name = lower[start..end]
         .chars()
         .take_while(|&c| !c.is_ascii_whitespace() && c != '/' && c != '>')
@@ -61,6 +61,7 @@ fn tag_at(lower: &str, from: usize) -> Option<Tag> {
         closing,
         self_closing: lower[..end].ends_with("/>"),
         end,
+        unterminated,
     })
 }
 
@@ -123,7 +124,7 @@ pub fn main_text(html: &str) -> String {
     let mut i = 0;
     while i < html.len() {
         let piece = if lower[i..].starts_with("<!--") {
-            i = after(&lower, i, "-->");
+            i = after(&lower, i, "-->").unwrap_or(lower.len());
             continue;
         } else if let Some(tag) = (lower.as_bytes()[i] == b'<')
             .then(|| tag_at(&lower, i))
@@ -134,7 +135,7 @@ pub fn main_text(html: &str) -> String {
                 body.tag(&tag);
                 tag.end
             } else {
-                skip_element(&lower, &tag)
+                skip_element(&lower, &tag).unwrap_or(lower.len())
             };
             " "
         } else {
@@ -162,78 +163,8 @@ pub fn main_text(html: &str) -> String {
         .join(" ")
 }
 
-/// The `name` of each `input`, `textarea` and `select` element in an HTML page, in page
-/// order with repeats removed, ignoring comments and skipped elements: the fields a page
-/// serves without running a script.
-pub fn field_names(html: &str) -> Vec<String> {
-    let lower = html.to_ascii_lowercase();
-    let mut names: Vec<String> = Vec::new();
-    // Whether each open `fieldset` is disabled.
-    let mut fieldsets: Vec<bool> = Vec::new();
-    let mut i = 0;
-    while let Some(j) = lower[i..].find('<').map(|j| i + j) {
-        if lower[j..].starts_with("<!--") {
-            i = after(&lower, j, "-->");
-            continue;
-        }
-        let Some(tag) = tag_at(&lower, j) else {
-            i = j + 1;
-            continue;
-        };
-        i = if tag.closing || !SKIPPED.contains(&tag.name.as_str()) {
-            tag.end
-        } else {
-            skip_element(&lower, &tag)
-        };
-        let source = &html[j..tag.end];
-        let element = tag.name.as_str();
-        let hidden = !tag.closing
-            && element.starts_with(|c: char| c.is_ascii_alphabetic())
-            && attribute(source, "hidden").is_some();
-        if hidden && !VOID.contains(&element) {
-            // Nothing inside an element with the `hidden` attribute is shown; a browser
-            // ignores `/>` on an element that is not void.
-            // shortcut: an unclosed hidden element (`p`, `li`, `td` may omit their end tags)
-            // skips to the end of the document, so later fields read as missing: a false
-            // alarm that fails the run, never a field counted as served. Track implied end
-            // tags if a listed form ever trips it.
-            i = skip_element(&lower, &tag);
-            continue;
-        }
-        if tag.name == "fieldset" {
-            // shortcut: a control in a disabled fieldset's first legend counts as disabled,
-            // though browsers let users fill it in; the check would then report it missing,
-            // loudly. Track the first legend if a listed form ever puts a field there.
-            if tag.closing {
-                fieldsets.pop();
-            } else {
-                fieldsets.push(attribute(source, "disabled").is_some());
-            }
-        }
-        if !tag.closing && ["input", "textarea", "select"].contains(&tag.name.as_str()) {
-            if tag.name == "textarea" {
-                // Its contents are text, even when they look like tags.
-                i = raw_text_end(&lower, tag.end, "textarea");
-            }
-            let kind = attribute(source, "type").map(|kind| kind.to_ascii_lowercase());
-            let kind = kind.as_deref().unwrap_or("");
-            let readonly = attribute(source, "readonly").is_some()
-                && (tag.name == "textarea" || tag.name == "input" && !NOT_READONLY.contains(&kind));
-            let fillable = !hidden
-                && !fieldsets.contains(&true)
-                && attribute(source, "disabled").is_none()
-                && !readonly
-                && !NOT_FILLED.contains(&kind);
-            let name = attribute(source, "name").map(|v| decode_entities(&v));
-            if let Some(name) = name.filter(|n| fillable && !n.is_empty() && !names.contains(n)) {
-                names.push(name);
-            }
-        }
-    }
-    names
-}
-
 /// The value of attribute `wanted` (lowercase) in `tag`, the source of one start tag.
+#[allow(clippy::too_many_lines)] // one scan over the tag, moved unchanged from xtask
 fn attribute(tag: &str, wanted: &str) -> Option<String> {
     let bytes = tag.as_bytes();
     // Past `<` and the element name.
@@ -294,26 +225,26 @@ fn attribute(tag: &str, wanted: &str) -> Option<String> {
     }
 }
 
-/// The index just past the end of the skipped element that `start` opens, or the end of
-/// the document. Raw-text elements end at their first end tag; `template` and `svg` nest,
-/// skipping comments and CDATA sections, and `<svg/>` closes itself.
-fn skip_element(lower: &str, start: &Tag) -> usize {
+/// The index just past the end of the skipped element that `start` opens, or `None` if the
+/// document ends first. Raw-text elements end at their first end tag; `template` and `svg`
+/// nest, skipping comments and CDATA sections, and `<svg/>` closes itself.
+fn skip_element(lower: &str, start: &Tag) -> Option<usize> {
     let name = start.name.as_str();
     if RAW_TEXT.contains(&name) {
         return raw_text_end(lower, start.end, name);
     }
     if name == "svg" && start.self_closing {
-        return start.end;
+        return Some(start.end);
     }
     let mut depth = 1;
     let mut i = start.end;
     while let Some(j) = lower[i..].find('<').map(|j| i + j) {
         if lower[j..].starts_with("<!--") {
-            i = after(lower, j, "-->");
+            i = after(lower, j, "-->")?;
             continue;
         }
         if lower[j..].starts_with("<![cdata[") {
-            i = after(lower, j, "]]>");
+            i = after(lower, j, "]]>")?;
             continue;
         }
         let Some(tag) = tag_at(lower, j) else {
@@ -321,25 +252,36 @@ fn skip_element(lower: &str, start: &Tag) -> usize {
             continue;
         };
         i = tag.end;
+        if name == "option"
+            && (["option", "optgroup"].contains(&tag.name.as_str())
+                || tag.closing && ["select", "datalist"].contains(&tag.name.as_str()))
+        {
+            // An `option` may omit its end tag: the next option or the list's end closes it.
+            return Some(if tag.closing && tag.name == "option" {
+                i
+            } else {
+                j
+            });
+        }
         if !tag.closing && RAW_TEXT.contains(&tag.name.as_str()) {
-            i = raw_text_end(lower, i, &tag.name);
+            i = raw_text_end(lower, i, &tag.name)?;
         } else if tag.name == name {
             if tag.closing {
                 depth -= 1;
                 if depth == 0 {
-                    return i;
+                    return Some(i);
                 }
             } else if !(name == "svg" && tag.self_closing) {
                 depth += 1;
             }
         }
     }
-    lower.len()
+    None
 }
 
-/// The index just past the first `</name>` end tag at or after `from`, or the end of the
-/// document. `</scripture>` does not end a `script`.
-fn raw_text_end(lower: &str, from: usize, name: &str) -> usize {
+/// The index just past the first `</name>` end tag at or after `from`, or `None` if the
+/// document ends first. `</scripture>` does not end a `script`.
+fn raw_text_end(lower: &str, from: usize, name: &str) -> Option<usize> {
     let close = format!("</{name}");
     let mut i = from;
     while let Some(j) = lower[i..].find(&close).map(|j| i + j + close.len()) {
@@ -349,17 +291,17 @@ fn raw_text_end(lower: &str, from: usize, name: &str) -> usize {
         }
         i = j;
     }
-    lower.len()
+    None
 }
 
 /// The index just past the `>` that ends the tag starting at `from`, skipping quoted
-/// attribute values, or the end of the document.
-fn tag_end(lower: &str, from: usize) -> usize {
+/// attribute values, or `None` if the document ends first.
+fn tag_end(lower: &str, from: usize) -> Option<usize> {
     let bytes = lower.as_bytes();
     let mut i = from + 1;
     while i < bytes.len() {
         match bytes[i] {
-            b'>' => return i + 1,
+            b'>' => return Some(i + 1),
             b'=' => {
                 i += 1;
                 while bytes.get(i).is_some_and(u8::is_ascii_whitespace) {
@@ -375,14 +317,27 @@ fn tag_end(lower: &str, from: usize) -> usize {
             _ => i += 1,
         }
     }
-    bytes.len()
+    None
 }
 
-/// The index just past the next `needle` at or after `from`, or the end of the document.
-fn after(lower: &str, from: usize, needle: &str) -> usize {
-    lower[from..]
-        .find(needle)
-        .map_or(lower.len(), |j| from + j + needle.len())
+/// The index just past the next `needle` at or after `from`, or `None` if there is none.
+fn after(lower: &str, from: usize, needle: &str) -> Option<usize> {
+    lower[from..].find(needle).map(|j| from + j + needle.len())
+}
+
+/// `end`, or the end of the document if nothing ended the element there, which `unsure`
+/// then notes.
+fn or_end(end: Option<usize>, lower: &str, unsure: &mut bool) -> usize {
+    *unsure |= end.is_none();
+    end.unwrap_or(lower.len())
+}
+
+/// The index just past the comment starting at `from`, noting in `unsure` one a browser may
+/// end elsewhere: with no `-->`, or holding `--!>`, which a browser also ends a comment with.
+fn comment_end(lower: &str, from: usize, unsure: &mut bool) -> usize {
+    let end = or_end(after(lower, from, "-->"), lower, unsure);
+    *unsure |= lower[from..end].contains("--!>");
+    end
 }
 
 /// Email addresses hidden by Cloudflare's email obfuscation, which replaces each address in

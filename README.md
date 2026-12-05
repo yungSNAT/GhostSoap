@@ -9,7 +9,7 @@
 
 <div align="center">
 
-[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml) [![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_HadesHelm&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_HadesHelm) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard)<br> [![VirusTotal lookup](.github/assets/badges/virustotal.svg)](https://www.virustotal.com/gui/home/search)
+[![tests](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) [![Codecov](https://codecov.io/gh/yungSNAT/HadesHelm/graph/badge.svg)](https://codecov.io/gh/yungSNAT/HadesHelm) [![CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml) [![OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml/badge.svg?branch=main)](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml) [![SonarCloud](https://sonarcloud.io/api/project_badges/measure?project=EquityBot_GhostSoap&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) [![Codacy code quality](https://app.codacy.com/project/badge/Grade/09b3719406164acc84f055d5b9c4da35)](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard)<br> [![VirusTotal lookup](.github/assets/badges/virustotal.svg)](https://www.virustotal.com/gui/home/search)
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/ryanduguid/.github/badges/yungSNAT/HadesHelm.svg)](https://scorecard.dev/viewer/?uri=github.com/yungSNAT/HadesHelm)<br>
 [![rust: 1.99+](.github/assets/badges/rust.svg)](https://www.rust-lang.org/) [![licence: AGPL-3.0-or-later](.github/assets/badges/licence.svg)](#licences)
 
@@ -55,6 +55,7 @@ letter  equifax-marketing-au  by email to customercomplaintsAU@equifax.com
 ```bash
 hadeshelm init                                   # your details, encrypted under a passphrase
 hadeshelm registry list --query equifax          # find a business by its name or legal entity
+hadeshelm registry check-form experian-marketing-au --page saved.html # what its form asks of you
 hadeshelm plan --pack start-here                 # what would be sent, to whom and why
 hadeshelm draft --pack start-here                # write the letters to the drafts folder
 hadeshelm scan --open                            # open people-search sites' own pages in your browser
@@ -167,6 +168,17 @@ HadesHelm suits you if you want to keep your details on your own computer and se
 - **A result gone from Google:** [Results about you](https://support.google.com/websearch/answer/12719076) asks Google to drop a result from Search. The information stays on the source page, so it complements a request to the site.
 - **Whether a breach exposed you:** [Have I Been Pwned](https://haveibeenpwned.com/) checks whether your email address is in a known data breach. If identity documents leaked, [IDCARE](https://www.idcare.org/), Australia's national identity and cyber incident support service, offers free support.
 - **Fewer telemarketing calls:** the ACMA's [Do Not Call Register](https://www.donotcall.gov.au/) lets you register an Australian phone, mobile or fax number to opt out of most unsolicited telemarketing calls and faxes.
+
+## Checks you can repeat
+
+Each claim below has a public record or a command you can run from a clone.
+
+- **Tests:** [CI](https://github.com/yungSNAT/HadesHelm/actions/workflows/ci.yml) runs the tests on Linux and Windows for every pull request and push to `main`; `cargo test --locked --workspace` runs them locally.
+- **Coverage:** CI fails unless every line of Rust in the coverage report runs in a test, and uploads the report to [Codecov](https://codecov.io/gh/yungSNAT/HadesHelm). Locally, with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed: `cargo llvm-cov --workspace`.
+- **Static analysis:** `cargo clippy --locked --workspace --all-targets -- -D warnings` must pass in CI. [CodeQL](https://github.com/yungSNAT/HadesHelm/actions/workflows/codeql.yml), [OSV-Scanner](https://github.com/yungSNAT/HadesHelm/actions/workflows/osv-scanner.yml), [SonarCloud](https://sonarcloud.io/summary/new_code?id=EquityBot_GhostSoap) and [Codacy](https://app.codacy.com/gh/yungSNAT/HadesHelm/dashboard) publish their results.
+- **No network:** `cargo run --locked -p xtask -- no-network` fails if a known network crate or socket use reaches HadesHelm; CI runs it and runs the Linux tests with no network.
+- **Audit log hash chain:** `hadeshelm demo` builds and verifies a synthetic chain without touching your data; `hadeshelm audit` verifies your own, and `hadeshelm audit --export <file>` verifies a plaintext backup without unlocking your state.
+- **Encrypted state:** your state file is in the [age](https://age-encryption.org/) format, so its first line is the age header: on Linux, `head -c 21 ~/.local/share/hadeshelm/state.age` prints `age-encryption.org/v1` (the data folder for each system is under [Safety](#safety)).
 
 ## Development
 
