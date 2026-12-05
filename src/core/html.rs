@@ -192,10 +192,7 @@ pub fn field_names(html: &str) -> Vec<String> {
 pub fn fields(html: &str) -> Vec<Field> {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
-    // Each closed `label`: its `for`, its text and the fields found inside it.
-    let mut labels: Vec<(Option<String>, String, std::ops::Range<usize>)> = Vec::new();
-    // The open `label`: its `for`, where its contents start and the fields found before it.
-    let mut label: Option<(Option<String>, usize, usize)> = None;
+    let mut labels = Labels::default();
     // Whether each open `fieldset` is disabled.
     let mut fieldsets: Vec<bool> = Vec::new();
     let mut i = 0;
@@ -239,11 +236,7 @@ pub fn fields(html: &str) -> Vec<Field> {
             }
         }
         if tag.name == "label" {
-            if !tag.closing {
-                label = Some((attribute(source, "for"), tag.end, fields.len()));
-            } else if let Some((target, start, first)) = label.take() {
-                labels.push((target, main_text(&html[start..j]), first..fields.len()));
-            }
+            labels.tag(html, &tag, j, fields.len());
         }
         if !tag.closing && ["input", "textarea", "select"].contains(&element) {
             if tag.name == "textarea" {
@@ -256,17 +249,43 @@ pub fn fields(html: &str) -> Vec<Field> {
             }
         }
     }
-    for (target, text, inside) in labels.into_iter().filter(|(_, text, _)| !text.is_empty()) {
-        for (n, field) in fields.iter_mut().enumerate() {
-            if target
-                .as_ref()
-                .map_or(inside.contains(&n), |id| *id == field.id)
-            {
-                field.label.clone_from(&text);
+    labels.name(&mut fields);
+    fields
+}
+
+/// The `label` elements of a page, which name the fields they label.
+#[derive(Default)]
+struct Labels {
+    /// The open `label`: its `for`, where its contents start and the fields found before it.
+    open: Option<(Option<String>, usize, usize)>,
+    /// Each closed `label`: its `for`, its text and the fields found inside it.
+    closed: Vec<(Option<String>, String, std::ops::Range<usize>)>,
+}
+
+impl Labels {
+    /// Note a `label` start or end `tag` found at `at` in `html`, after `fields` fields.
+    fn tag(&mut self, html: &str, tag: &Tag, at: usize, fields: usize) {
+        if !tag.closing {
+            self.open = Some((attribute(&html[at..tag.end], "for"), tag.end, fields));
+        } else if let Some((target, start, first)) = self.open.take() {
+            let text = main_text(&html[start..at]);
+            self.closed.push((target, text, first..fields));
+        }
+    }
+
+    /// Give each field the text of the label whose `for` is its `id`, or that holds it.
+    fn name(self, fields: &mut [Field]) {
+        for (target, text, inside) in self.closed.into_iter().filter(|(_, t, _)| !t.is_empty()) {
+            for (n, field) in fields.iter_mut().enumerate() {
+                if target
+                    .as_ref()
+                    .map_or(inside.contains(&n), |id| *id == field.id)
+                {
+                    field.label.clone_from(&text);
+                }
             }
         }
     }
-    fields
 }
 
 /// The field a start tag `source` of `element` serves, or `None` if a user cannot fill it
@@ -297,6 +316,7 @@ fn control(source: &str, element: &str, shown: bool) -> Option<Field> {
 }
 
 /// The value of attribute `wanted` (lowercase) in `tag`, the source of one start tag.
+#[allow(clippy::too_many_lines)] // one scan over the tag, moved unchanged from xtask
 fn attribute(tag: &str, wanted: &str) -> Option<String> {
     let bytes = tag.as_bytes();
     // Past `<` and the element name.
