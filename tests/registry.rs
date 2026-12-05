@@ -378,6 +378,51 @@ fn check_form_refuses_a_page_saved_as_utf16() {
 }
 
 #[test]
+fn check_form_refuses_a_page_saved_as_a_single_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("form.mhtml");
+    std::fs::write(
+        &page,
+        "From: <Saved by Blink>\r\nMIME-Version: 1.0\r\n\
+         Content-Type: multipart/related; boundary=\"b\"\r\n\r\n--b\r\n\
+         Content-Type: text/html\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n\
+         <input type=3D\"file\" name=3D\"upload\">\r\n--b--\r\n",
+    )
+    .unwrap();
+    let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(
+        text(&out.stderr).contains("save the form page again as 'HTML only' or 'complete'"),
+        "{}",
+        text(&out.stderr)
+    );
+    assert!(out.stdout.is_empty());
+    std::fs::write(&page, "\u{feff}\r\n <input type=file name=upload>").unwrap();
+    let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert!(text(&out.stdout).contains("Needs an identity document: yes"));
+}
+
+#[test]
+fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("padded.html");
+    std::fs::write(
+        &page,
+        format!(
+            "<input name=a aria-label=\"x{}\u{a0}\u{3000}\u{2003}Needs an account: no\">\
+             <input name=\"b\u{200b}\u{2800}\u{3164}c\">",
+            " ".repeat(16)
+        ),
+    )
+    .unwrap();
+    let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+    let stdout = text(&out.stdout);
+    assert!(stdout.contains("\n  a 'x Needs an account: no'\n"), "{stdout}");
+    assert!(stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}c\n"), "{stdout}");
+}
+
+#[test]
 fn check_form_matches_an_address_loosely_and_lists_every_entry_with_the_form() {
     let out = check_form(&["HTTPS://WWW.Experian.COM.AU/data-and-marketing/consumer-opt-out/"]);
     assert!(

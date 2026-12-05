@@ -65,7 +65,7 @@ fn a_label_never_holds_a_value_the_page_gives_a_field() {
         x</textarea></label>";
     let found = fields(html);
     let labels: Vec<&str> = found.iter().map(|f| f.label.as_str()).collect();
-    assert_eq!(labels, ["Note", "State of residence", "Pick", "Odd", "Odd"]);
+    assert_eq!(labels, ["Note", "State of residence", "Pick", "Odd", ""]);
     let shown = format!("{found:?}");
     for value in ["Kim", "NSW", "Passport", "Secret", "42", "Kept", "Lee"] {
         assert!(!shown.contains(value), "{value} in {shown}");
@@ -85,6 +85,40 @@ fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
         <textarea type=password name=p></textarea>";
     assert_eq!(field_names(html), ["a", "p"]);
     assert_eq!(fields(html)[1].kind, "");
+}
+
+#[test]
+fn a_label_leaves_out_what_is_hidden_inside_it() {
+    let html = "<label for=x>Note <textarea hidden>Kim</textarea></label><input id=x name=y>\
+        <label>Country <select hidden name=c><option>AU</select><input name=q></label>\
+        <label>Email <span hidden>passport required</span><input name=e></label>";
+    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    assert_eq!(labels, ["Note", "Country", "Email"]);
+}
+
+#[test]
+fn a_wrapping_label_names_only_its_first_field_so_labels_fit_in_the_page() {
+    // Copied into every field inside it, this label would need about 10 GB.
+    let n = 10_000;
+    let mut html = format!("<label>{}", "word ".repeat(200_000));
+    for i in 0..n {
+        html.push_str(&format!("<input name=n{i}>"));
+    }
+    html.push_str("</label>");
+    let found = fields(&html);
+    assert_eq!(found.len(), n);
+    let label_bytes: usize = found.iter().map(|f| f.label.len()).sum();
+    assert!(label_bytes <= html.len(), "{label_bytes} label bytes");
+    assert!(found[0].label.starts_with("word word"));
+    assert!(found[1..].iter().all(|f| f.label.is_empty()));
+}
+
+#[test]
+fn every_field_is_kept_though_the_weekly_check_lists_each_name_once() {
+    let html = "<input name=\"f[]\" aria-label=Name><input name=\"f[]\" aria-label=Passport>";
+    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    assert_eq!(labels, ["Name", "Passport"]);
+    assert_eq!(field_names(html), ["f[]"]);
 }
 
 #[test]

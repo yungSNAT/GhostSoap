@@ -122,3 +122,29 @@ fn names_details_by_type_autocomplete_and_words() {
     assert!(!page.account);
     assert!(page.identity_document);
 }
+
+#[test]
+fn a_file_input_in_a_template_or_noscript_still_counts() {
+    for html in [
+        "<template><div><input type=file name=id></div></template>",
+        "<noscript><input type=file name=id></noscript>",
+    ] {
+        assert!(read(html).identity_document, "{html}");
+    }
+}
+
+#[test]
+fn a_repeated_name_hides_no_field_from_the_check() {
+    let page = read(
+        "<input name=\"f[]\" aria-label=\"Full name\">\
+         <input name=\"f[]\" aria-label=\"Passport number\">",
+    );
+    assert_eq!(
+        asks(&page),
+        [
+            ("f[]", Some(Personal::Name), false),
+            ("f[]", Some(Personal::IdentityDocument), false),
+        ]
+    );
+    assert!(page.identity_document);
+}
