@@ -212,7 +212,6 @@ fn forget_preserves_backups_with_another_versions_default_name() {
             files.push((path, contents, remove));
         }
     }
-
     let forgot = hadeshelm(home.path(), &["forget", "--no-passphrase", "--yes"], "");
     assert_eq!(forgot.status.code(), Some(0), "{}", text(&forgot.stderr));
     for (path, contents, remove) in files {
@@ -230,6 +229,32 @@ fn forget_preserves_backups_with_another_versions_default_name() {
                 path.display()
             );
         }
+    }
+}
+
+#[test]
+fn forget_preserves_ghostsoap_bundles_named_with_hadeshelm_tags() {
+    let home = tempfile::tempdir().unwrap();
+    let bundle = home.path().join("ghostsoap-escalation-HH-ABCDE-2026-11-18");
+    fs::create_dir(&bundle).unwrap();
+    let fixtures = [
+        (
+            "manifest.sha256",
+            "# GhostSoap SHA-256 manifest of 2026-11-18 (fixture)\n",
+        ),
+        ("record.toml", "fictional custom backup"),
+    ];
+    for (name, contents) in fixtures {
+        fs::write(bundle.join(name), contents).unwrap();
+    }
+
+    let forgot = hadeshelm(home.path(), &["forget", "--no-passphrase", "--yes"], "");
+    assert_eq!(forgot.status.code(), Some(0), "{}", text(&forgot.stderr));
+    for (name, contents) in fixtures {
+        let path = bundle.join(name);
+        let saved =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(saved, contents, "{}", path.display());
     }
 }
 

@@ -21,6 +21,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::io::state::{Lock, create_private_dir};
 
+mod manifest_replace;
+use manifest_replace::replace_manifest;
+
 const MANIFEST: &str = ".hadeshelm-drafts";
 /// The manifest's name before the rename to HadesHelm: read when `MANIFEST` is missing, and
 /// removed once its records are saved under `MANIFEST`.
@@ -132,31 +135,21 @@ fn set_record(records: &mut Vec<Record>, first: &str, name: &str) {
 fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
     let current = dir.join(MANIFEST);
     let legacy = dir.join(LEGACY_MANIFEST);
-    let (path, metadata) = match fs::symlink_metadata(&current) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => (&legacy, fs::symlink_metadata(&legacy)),
-        metadata => (&current, metadata),
-    };
-    match metadata {
-        Ok(meta) if !meta.is_file() => {
+    let path = match (plain_file_present(&current)?, plain_file_present(&legacy)?) {
+        (true, true) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("{} is not a plain file", path.display()),
+                format!(
+                    "{} contains both draft manifests ({MANIFEST} and {LEGACY_MANIFEST}). \
+                 Use a separate draft folder with --out for new drafts.",
+                    dir.display()
+                ),
             ));
         }
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e),
-        Ok(_) => {}
-    }
-    if path == &current && entry_present(&legacy)? {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!(
-                "{} contains both draft manifests ({MANIFEST} and {LEGACY_MANIFEST}). \
-                 Use a separate draft folder with --out for new drafts.",
-                dir.display()
-            ),
-        ));
-    }
+        (true, false) => current,
+        (false, true) => legacy,
+        (false, false) => return Ok(Vec::new()),
+    };
     let mut records = Vec::new();
     for (first, name) in fs::read_to_string(path)?
         .lines()
@@ -168,60 +161,66 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
     Ok(records)
 }
 
+fn plain_file_present(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(true),
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("{} is not a plain file", path.display()),
+        )),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 /// Replace the manifest with `records`, or remove it when none remain. The new copy is
 /// written and synced under a new name of this update's own, then renamed over the old one;
 /// a copy left by an update that stopped part-way stays and `clean` reports it.
 fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
-    save_manifest_with(dir, records, sync_dir)
+    save_manifest_with(dir, records, plain_file_present, sync_dir)
 }
 
 fn save_manifest_with(
     dir: &Path,
     records: &[Record],
+    inspect_legacy: impl FnOnce(&Path) -> io::Result<bool>,
     mut sync: impl FnMut(&Path) -> io::Result<()>,
 ) -> io::Result<()> {
-    let path = dir.join(MANIFEST);
     let legacy = dir.join(LEGACY_MANIFEST);
+    let has_legacy = inspect_legacy(&legacy)?;
     if records.is_empty() {
-        // Commit the draft removals before forgetting their receipts.
+        // On Unix, flush draft removals before forgetting their receipts.
         sync(dir)?;
-        remove_if_present(&path)?;
-        remove_legacy_manifest(&legacy)?;
+        remove_if_present(&dir.join(MANIFEST))?;
+        if has_legacy {
+            remove_if_present(&legacy)?;
+        }
         return sync(dir);
     }
     // A name of this update's own: a file already at it, whoever left it, is never touched.
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let tmp = dir.join(format!("{MANIFEST}.{}-{nanos}.tmp", std::process::id()));
+    let name = format!("{MANIFEST}.{}-{nanos}.tmp", std::process::id());
+    let tmp = dir.join(&name);
     let mut file = private_file(OpenOptions::new().write(true).create_new(true)).open(&tmp)?;
     let written = records
         .iter()
         .try_for_each(|(first, name)| writeln!(file, "{first} {name}"))
         .and_then(|()| file.sync_all());
     drop(file);
-    let replaced = written.and_then(|()| fs::rename(&tmp, &path));
+    let replaced = written.and_then(|()| replace_manifest(dir, &name));
     if replaced.is_err() {
         let _ = fs::remove_file(&tmp);
     }
     replaced?;
-    // Make the replacement durable before retiring the legacy receipts it now holds.
+    // On Windows `replace_manifest` flushes the rename. Unix flushes the directory here.
     sync(dir)?;
-    if remove_legacy_manifest(&legacy)? {
+    if has_legacy {
+        remove_if_present(&legacy)?;
         sync(dir)?;
     }
     Ok(())
-}
-
-/// Remove the manifest GhostSoap wrote before the rename, once `MANIFEST` holds its records.
-/// Only a plain file is removed; anything else at that name is left for `read_manifest` to
-/// refuse.
-fn remove_legacy_manifest(legacy: &Path) -> io::Result<bool> {
-    if fs::symlink_metadata(legacy).is_ok_and(|meta| meta.is_file()) {
-        remove_if_present(legacy)?;
-        return Ok(true);
-    }
-    Ok(false)
 }
 
 /// A temporary file HadesHelm leaves only if it stops part-way: a draft's or the manifest's.

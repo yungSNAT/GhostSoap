@@ -386,7 +386,9 @@ fn escalation_manifest_header(name: &str) -> Option<&'static str> {
     }
     let tag = &rest[..split_at];
     let date = &rest[split_at + 1..];
-    (letters::is_tag(tag) && Date::strptime("%Y-%m-%d", date).is_ok()).then_some(header)
+    let valid_tag =
+        letters::is_tag(tag) && (header != LEGACY_MANIFEST_HEADER || tag.starts_with("GS-"));
+    (valid_tag && Date::strptime("%Y-%m-%d", date).is_ok()).then_some(header)
 }
 
 /// Whether `path` is a default-named HadesHelm escalation bundle folder inside the data dir.
