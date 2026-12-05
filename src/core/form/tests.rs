@@ -24,7 +24,7 @@ fn any_file_input_means_an_identity_document() {
         "<!-- <input type=file> -->",
         "<script>'<input type=file>'</script>",
         "<textarea><input type=file></textarea>",
-        "<p>type=file</p>",
+        "<p>1 < 2 type=file</p><input type=text>",
     ] {
         assert!(!read(html).identity_document, "{html}");
     }

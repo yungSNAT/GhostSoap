@@ -6,6 +6,9 @@
 //! the fields a form page serves. It reads markup as text: it runs no script and fetches
 //! nothing.
 
+use std::collections::{HashMap, HashSet};
+use std::ops::Range;
+
 /// Elements whose content is never page text.
 const SKIPPED: [&str; 6] = ["script", "style", "noscript", "template", "svg", "iframe"];
 /// Skipped elements whose content is raw text, which ends at the first matching end tag.
@@ -19,6 +22,9 @@ const VOID: [&str; 13] = [
 ];
 /// `input` types that ignore `readonly`.
 const NOT_READONLY: [&str; 5] = ["checkbox", "radio", "file", "range", "color"];
+/// Elements whose contents are a value the page gives, such as a filled-in `textarea` or a
+/// `select`'s options, never a label.
+const VALUED: [&str; 4] = ["textarea", "select", "datalist", "output"];
 
 /// Whether a response is HTML: its media type names HTML in any letter case or, with no
 /// `Content-Type`, its body starts like an HTML document.
@@ -192,9 +198,9 @@ pub fn field_names(html: &str) -> Vec<String> {
 pub fn fields(html: &str) -> Vec<Field> {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
+    let mut names = HashSet::new();
     let mut labels = Labels::default();
-    // Whether each open `fieldset` is disabled.
-    let mut fieldsets: Vec<bool> = Vec::new();
+    let mut fieldsets = Fieldsets::default();
     let mut i = 0;
     while let Some(j) = lower[i..].find('<').map(|j| i + j) {
         if lower[j..].starts_with("<!--") {
@@ -229,22 +235,20 @@ pub fn fields(html: &str) -> Vec<Field> {
             // shortcut: a control in a disabled fieldset's first legend counts as disabled,
             // though browsers let users fill it in; the check would then report it missing,
             // loudly. Track the first legend if a listed form ever puts a field there.
-            if tag.closing {
-                fieldsets.pop();
-            } else {
-                fieldsets.push(attribute(source, "disabled").is_some());
-            }
+            fieldsets.tag(&tag, source);
         }
         if tag.name == "label" {
             labels.tag(html, &tag, j, fields.len());
         }
+        if !tag.closing
+            && VALUED.contains(&element)
+            && let Some(end) = labels.value(&lower, &tag)
+        {
+            i = end;
+        }
         if !tag.closing && ["input", "textarea", "select"].contains(&element) {
-            if tag.name == "textarea" {
-                // Its contents are text, even when they look like tags.
-                i = raw_text_end(&lower, tag.end, "textarea");
-            }
-            let field = control(source, element, !hidden && !fieldsets.contains(&true));
-            if let Some(field) = field.filter(|f| fields.iter().all(|seen| seen.name != f.name)) {
+            let field = control(source, element, !hidden && fieldsets.disabled == 0);
+            if let Some(field) = field.filter(|f| names.insert(f.name.clone())) {
                 fields.push(field);
             }
         }
@@ -253,36 +257,123 @@ pub fn fields(html: &str) -> Vec<Field> {
     fields
 }
 
+/// The open `fieldset` elements of a page.
+#[derive(Default)]
+struct Fieldsets {
+    /// Whether each is disabled.
+    open: Vec<bool>,
+    /// How many are disabled.
+    disabled: usize,
+}
+
+impl Fieldsets {
+    /// Note a `fieldset` start or end `tag` whose source is `source`.
+    fn tag(&mut self, tag: &Tag, source: &str) {
+        if tag.closing {
+            self.disabled -= usize::from(self.open.pop() == Some(true));
+        } else {
+            let off = attribute(source, "disabled").is_some();
+            self.disabled += usize::from(off);
+            self.open.push(off);
+        }
+    }
+}
+
+/// Whether the page has an `input` of type `file` anywhere outside comments and skipped
+/// elements, shown or hidden, named or not, disabled or not.
+pub fn has_file_input(html: &str) -> bool {
+    let lower = html.to_ascii_lowercase();
+    let mut i = 0;
+    while let Some(j) = lower[i..].find('<').map(|j| i + j) {
+        if lower[j..].starts_with("<!--") {
+            i = after(&lower, j, "-->");
+            continue;
+        }
+        let Some(tag) = tag_at(&lower, j) else {
+            i = j + 1;
+            continue;
+        };
+        i = match tag.name.as_str() {
+            _ if tag.closing => tag.end,
+            "textarea" => raw_text_end(&lower, tag.end, "textarea"),
+            name if SKIPPED.contains(&name) => skip_element(&lower, &tag),
+            "input" => {
+                let kind = attribute(&html[j..tag.end], "type").unwrap_or_default();
+                if decode_entities(&kind).eq_ignore_ascii_case("file") {
+                    return true;
+                }
+                tag.end
+            }
+            _ => tag.end,
+        };
+    }
+    false
+}
+
 /// The `label` elements of a page, which name the fields they label.
 #[derive(Default)]
 struct Labels {
     /// The open `label`: its `for`, where its contents start and the fields found before it.
     open: Option<(Option<String>, usize, usize)>,
     /// Each closed `label`: its `for`, its text and the fields found inside it.
-    closed: Vec<(Option<String>, String, std::ops::Range<usize>)>,
+    closed: Vec<(Option<String>, String, Range<usize>)>,
+    /// The contents of each value-bearing element, in page order: a value the page gives,
+    /// never label text.
+    values: Vec<Range<usize>>,
 }
 
 impl Labels {
+    /// Note the contents of the value-bearing element that `tag` opens in the lowercased
+    /// page; one inside an element already noted joins it. Returns where a `textarea` ends,
+    /// as its contents are text even when they look like tags.
+    fn value(&mut self, lower: &str, tag: &Tag) -> Option<usize> {
+        let inside = self.values.last().is_some_and(|value| value.end > tag.end);
+        let textarea = tag.name == "textarea";
+        if inside && !textarea {
+            return None;
+        }
+        let end = raw_text_end(lower, tag.end, &tag.name);
+        match self.values.last_mut() {
+            Some(last) if inside => last.end = last.end.max(end),
+            _ => self.values.push(tag.end..end),
+        }
+        textarea.then_some(end)
+    }
+
     /// Note a `label` start or end `tag` found at `at` in `html`, after `fields` fields.
+    /// The label's text leaves out the contents of value-bearing elements.
     fn tag(&mut self, html: &str, tag: &Tag, at: usize, fields: usize) {
         if !tag.closing {
             self.open = Some((attribute(&html[at..tag.end], "for"), tag.end, fields));
         } else if let Some((target, start, first)) = self.open.take() {
-            let text = main_text(&html[start..at]);
-            self.closed.push((target, text, first..fields));
+            let mut text = String::new();
+            let mut from = start;
+            let first_cut = self.values.partition_point(|value| value.end <= start);
+            let cuts = &self.values[first_cut..];
+            for cut in cuts.iter().take_while(|value| value.start < at) {
+                text.push_str(&html[from..cut.start.max(from)]);
+                text.push(' ');
+                from = cut.end.min(at).max(from);
+            }
+            text.push_str(&html[from..at]);
+            self.closed.push((target, main_text(&text), first..fields));
         }
     }
 
-    /// Give each field the text of the label whose `for` is its `id`, or that holds it.
+    /// Give each field the text of the label whose `for` is its `id`, or that holds it. A
+    /// `for` names the first field with that `id`; an empty one names none.
     fn name(self, fields: &mut [Field]) {
+        let mut ids: HashMap<String, usize> = HashMap::new();
+        for (n, field) in fields.iter().enumerate().filter(|(_, f)| !f.id.is_empty()) {
+            ids.entry(field.id.clone()).or_insert(n);
+        }
         for (target, text, inside) in self.closed.into_iter().filter(|(_, t, _)| !t.is_empty()) {
-            for (n, field) in fields.iter_mut().enumerate() {
-                if target
-                    .as_ref()
-                    .map_or(inside.contains(&n), |id| *id == field.id)
-                {
-                    field.label.clone_from(&text);
-                }
+            let labelled = match target {
+                Some(id) => ids.get(&id).map_or(0..0, |&n| n..n + 1),
+                None => inside,
+            };
+            for field in &mut fields[labelled] {
+                field.label.clone_from(&text);
             }
         }
     }
@@ -292,18 +383,24 @@ impl Labels {
 /// in or it has no `name`. `shown` is false inside a hidden element or disabled fieldset.
 fn control(source: &str, element: &str, shown: bool) -> Option<Field> {
     let text = |key: &str| attribute(source, key).map_or_else(String::new, |v| decode_entities(&v));
-    let kind = text("type").to_ascii_lowercase();
+    // The weekly form check reads `type` as written, on every control, as it always has.
+    let written = attribute(source, "type").map_or_else(String::new, |t| t.to_ascii_lowercase());
     let readonly = attribute(source, "readonly").is_some()
-        && (element == "textarea" || element == "input" && !NOT_READONLY.contains(&kind.as_str()));
+        && (element == "textarea"
+            || element == "input" && !NOT_READONLY.contains(&written.as_str()));
     let fillable = shown
         && attribute(source, "disabled").is_none()
         && !readonly
-        && !NOT_FILLED.contains(&kind.as_str());
+        && !NOT_FILLED.contains(&written.as_str());
     let name = text("name");
     (fillable && !name.is_empty()).then(|| Field {
         name,
         element: element.to_owned(),
-        kind,
+        kind: if element == "input" {
+            text("type").to_ascii_lowercase()
+        } else {
+            String::new()
+        },
         required: attribute(source, "required").is_some()
             || text("aria-required").eq_ignore_ascii_case("true"),
         id: text("id"),

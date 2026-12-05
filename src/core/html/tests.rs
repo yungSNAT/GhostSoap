@@ -60,19 +60,21 @@ fn a_label_never_holds_a_value_the_page_gives_a_field() {
     let html = "<label>Note <textarea name=n>Kim, 12 High St</textarea></label>\
         <label>State <select name=s><option>NSW<option>Passport</select> of residence</label>\
         <label>Pick <input name=p list=l><datalist id=l><option>Secret</datalist></label>\
-        <label>Sum <output name=o>42</output></label>";
+        <label>Sum <output name=o>42</output></label>\
+        <label>Odd <select name=q><datalist>Kept</datalist><textarea name=r>Lee</select>\
+        x</textarea></label>";
     let found = fields(html);
     let labels: Vec<&str> = found.iter().map(|f| f.label.as_str()).collect();
-    assert_eq!(labels, ["Note", "State of residence", "Pick"]);
+    assert_eq!(labels, ["Note", "State of residence", "Pick", "Odd", "Odd"]);
     let shown = format!("{found:?}");
-    for value in ["Kim", "NSW", "Passport", "Secret", "42"] {
+    for value in ["Kim", "NSW", "Passport", "Secret", "42", "Kept", "Lee"] {
         assert!(!shown.contains(value), "{value} in {shown}");
     }
 }
 
 #[test]
 fn an_empty_for_labels_nothing() {
-    let found = fields("<input name=a placeholder=Phone><label for=\"\">Other</label>");
+    let found = fields("</label><input name=a placeholder=Phone><label for=\"\">Other</label>");
     assert_eq!(found[0].label, "Phone");
 }
 

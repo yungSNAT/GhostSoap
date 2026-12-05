@@ -446,8 +446,10 @@ pub enum RegistryCommand {
     /// Names the form's address and the requests the register says it carries. With
     /// --page, it also reads a copy of the form page you saved from your browser and lists
     /// its fields: which are required, which ask for personal details, and whether the form
-    /// needs an account or an identity document. HadesHelm makes no connection, submits
-    /// nothing and reads no profile. A form drawn by a script may show no fields.
+    /// needs an account or an identity document ('yes', or 'none found in the saved page',
+    /// never 'no'; any file upload counts). HadesHelm makes no connection, submits nothing
+    /// and reads no profile. It does not read hidden sections, forms a script draws, later
+    /// steps or the page's text. Page text is shown with control characters escaped.
     CheckForm {
         /// A register entry's ID, or a form's address (http or https only).
         target: String,

@@ -34,9 +34,10 @@ pub struct Asked {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FormPage {
     pub fields: Vec<Asked>,
-    /// A password field: the form needs an account.
+    /// A password field: the form needs an account. `false` means none was found.
     pub account: bool,
-    /// A file upload or a field naming an identity document.
+    /// A file upload anywhere in the page, shown or not, or a field naming an identity
+    /// document. `false` means none was found, not that the form needs none.
     pub identity_document: bool,
 }
 
@@ -61,12 +62,33 @@ pub fn read(page: &str) -> FormPage {
         .collect();
     FormPage {
         account: fields.iter().any(|a| a.field.kind == "password"),
-        identity_document: fields
-            .iter()
-            .any(|a| a.personal == Some(Personal::IdentityDocument)),
+        identity_document: html::has_file_input(page)
+            || fields
+                .iter()
+                .any(|a| a.personal == Some(Personal::IdentityDocument)),
         fields,
     }
 }
+
+/// Words that name an identity document wherever they appear in a field's words.
+const DOCUMENTS: [&str; 13] = [
+    "licence",
+    "license",
+    "passport",
+    "medicare",
+    "identity document",
+    "proof of identity",
+    "proof of your identity",
+    "verify your identity",
+    "identification",
+    "birth certificate",
+    "proof of age",
+    "immicard",
+    "utility bill",
+];
+/// Short words that name one only as whole words: 'paid card' holds no 'id card', and a
+/// 'customer ID' is no identity document.
+const DOCUMENT_WORDS: [&str; 5] = ["photo id", "proof of id", "id card", "id document", "tfn"];
 
 /// The personal detail `field` asks for, by its type and words. The order matters: an
 /// 'email address' is an email, not an address, and a 'business name' is no one's name.
@@ -77,15 +99,15 @@ fn personal(field: &Field) -> Option<Personal> {
     )
     .to_lowercase();
     let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
+    let whole: String = words
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .fold(" ".to_owned(), |all, w| all + w + " ");
     if field.kind == "file"
-        || has(&[
-            "licence",
-            "license",
-            "passport",
-            "medicare",
-            "identity document",
-            "proof of identity",
-        ])
+        || has(&DOCUMENTS)
+        || DOCUMENT_WORDS
+            .iter()
+            .any(|w| whole.contains(&format!(" {w} ")))
     {
         Some(Personal::IdentityDocument)
     } else if field.kind == "password" {

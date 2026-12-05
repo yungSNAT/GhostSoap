@@ -62,35 +62,40 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
 
 /// The most of a saved form page `registry check-form` reads.
 const MAX_PAGE: u64 = 5 * 1024 * 1024;
-/// Characters of a field's label `registry check-form` shows.
+/// Characters of a field's name or label `registry check-form` shows.
 const MAX_LABEL: usize = 60;
 
 /// A form's address and the levers the register says it carries.
 type FormLevers = (String, Vec<Lever>);
+/// A register entry and the forms of it to show.
+type EntryForms<'a> = (&'a Entry, Vec<FormLevers>);
 
 pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Result<(), String> {
     let register = built_in_register()?;
-    let (entry, forms) = form_target(&register, target)?;
+    let entries = form_target(&register, target)?;
     let page = page.map(read_page).transpose()?;
     if json {
-        println!("{}", form_json(entry, &forms, page.as_ref()));
+        println!("{}", form_json(&entries, page.as_ref()));
         return Ok(());
     }
-    match entry {
-        Some(entry) => println!("{}: {}", entry.id, entry.name),
-        None => println!("Not in the register, so no request is recorded for this form."),
+    if entries.is_empty() {
+        println!("Not in the register, so no request is recorded for this form.");
+        println!("Form: {target}");
     }
-    if forms.is_empty() {
-        println!("The register has no web form for this business.");
-    }
-    for (url, levers) in &forms {
-        println!("Form: {url}");
-        if levers.is_empty() {
-            println!("  carries no request in the register");
+    for (entry, forms) in &entries {
+        println!("{}: {}", entry.id, entry.name);
+        if forms.is_empty() {
+            println!("The register has no web form for this business.");
         }
-        for lever in levers {
-            let law = law::law(*lever);
-            println!("  {}: {} ({})", lever.name(), law.title, law.provision);
+        for (url, levers) in forms {
+            println!("Form: {url}");
+            if levers.is_empty() {
+                println!("  carries no request in the register");
+            }
+            for lever in levers {
+                let law = law::law(*lever);
+                println!("  {}: {} ({})", lever.name(), law.title, law.provision);
+            }
         }
     }
     match &page {
@@ -100,40 +105,24 @@ pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Resul
         Some(page) => print_form_page(page),
     }
     println!(
-        "HadesHelm sent nothing and read no profile. It reads fields by their words, so check \
-         the form itself before you fill it in."
+        "HadesHelm sent nothing and read no profile. It reads the saved page's fields by their \
+         words, not hidden sections, forms a script draws, later steps or the page's text, so \
+         check the form itself before you fill it in."
     );
     Ok(())
 }
 
-/// The entry `target` names (an entry ID, or the address of one of its forms) and the
-/// forms to show. Refuses an address that is not http or https.
-fn form_target<'a>(
-    register: &'a Register,
-    target: &str,
-) -> Result<(Option<&'a Entry>, Vec<FormLevers>), String> {
-    let forms_of = |entry: &Entry| -> Vec<FormLevers> {
-        let channels = entry
-            .channels
-            .iter()
-            .filter(|c| c.kind == ChannelKind::WebForm);
-        channels
-            .map(|c| (c.address.clone(), c.levers.clone()))
-            .chain(
-                entry
-                    .manual_check
-                    .iter()
-                    .map(|m| (m.url.clone(), Vec::new())),
-            )
-            .collect()
-    };
+/// The entries `target` names (an entry ID, or the address of a form they share) and the
+/// forms of each to show: none for an address outside the register. Refuses an address
+/// that is not http or https.
+fn form_target<'a>(register: &'a Register, target: &str) -> Result<Vec<EntryForms<'a>>, String> {
     if !target.contains(':') {
         let entry = register.entries.get(target).ok_or_else(|| {
             format!(
                 "no register entry `{target}`; `hadeshelm registry list --query <name>` finds one"
             )
         })?;
-        return Ok((Some(entry), forms_of(entry)));
+        return Ok(vec![(entry, forms_of(entry))]);
     }
     let scheme = target
         .split_once("://")
@@ -141,18 +130,49 @@ fn form_target<'a>(
     if !matches!(scheme.as_deref(), Some("http" | "https")) {
         return Err(format!("`{target}` is not an http or https address"));
     }
-    let mut forms = register
+    let wanted = address_key(target);
+    Ok(register
         .entries
         .values()
-        .flat_map(|entry| forms_of(entry).into_iter().map(move |form| (entry, form)))
-        .filter(|(_, (url, _))| url == target);
-    Ok(match forms.next() {
-        Some((entry, form)) => (Some(entry), vec![form]),
-        None => (None, vec![(target.to_owned(), Vec::new())]),
-    })
+        .filter_map(|entry| {
+            let mut forms = forms_of(entry);
+            forms.retain(|(url, _)| address_key(url) == wanted);
+            (!forms.is_empty()).then_some((entry, forms))
+        })
+        .collect())
 }
 
-/// Read a saved form page, refusing one over [`MAX_PAGE`].
+/// An entry's web forms, then its page to check unless that is one of them.
+fn forms_of(entry: &Entry) -> Vec<FormLevers> {
+    let mut forms: Vec<FormLevers> = entry
+        .channels
+        .iter()
+        .filter(|c| c.kind == ChannelKind::WebForm)
+        .map(|c| (c.address.clone(), c.levers.clone()))
+        .collect();
+    if let Some(check) = &entry.manual_check {
+        let key = address_key(&check.url);
+        if forms.iter().all(|(url, _)| address_key(url) != key) {
+            forms.push((check.url.clone(), Vec::new()));
+        }
+    }
+    forms
+}
+
+/// An address with its scheme and host in lowercase and no trailing `/`, so that
+/// addresses differing only there compare equal.
+fn address_key(url: &str) -> String {
+    let (scheme, rest) = url.split_once("://").unwrap_or(("", url));
+    let (host, path) = rest.split_at(rest.find(['/', '?', '#']).unwrap_or(rest.len()));
+    format!(
+        "{}://{}{}",
+        scheme.to_ascii_lowercase(),
+        host.to_ascii_lowercase(),
+        path.strip_suffix('/').unwrap_or(path)
+    )
+}
+
+/// Read a saved form page, refusing one over [`MAX_PAGE`] or not in UTF-8.
 fn read_page(path: &Path) -> Result<form::FormPage, String> {
     use std::io::Read;
     let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
@@ -168,14 +188,45 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
             path.display()
         ));
     }
+    // HTML holds no NUL byte; UTF-16 text holds one in every other byte of its markup.
+    if bytes.starts_with(&[0xFE, 0xFF])
+        || bytes.starts_with(&[0xFF, 0xFE])
+        || bytes.iter().take(512).any(|&b| b == 0)
+    {
+        return Err(format!(
+            "{} is not UTF-8 text (it looks like UTF-16); save the form page again as HTML in UTF-8",
+            path.display()
+        ));
+    }
     Ok(form::read(&String::from_utf8_lossy(&bytes)))
+}
+
+/// Text from a saved page as it may be shown: each control, bidirectional or line
+/// separator character written as its `\u{..}` escape, so the page can neither forge
+/// nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
+fn visible(text: &str) -> String {
+    let mut shown = String::new();
+    for c in text.chars() {
+        let hidden = c.is_control()
+            || matches!(
+                c,
+                '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}'
+            )
+            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}');
+        if hidden {
+            shown.extend(c.escape_unicode());
+        } else {
+            shown.push(c);
+        }
+    }
+    shown.chars().take(MAX_LABEL).collect()
 }
 
 fn print_form_page(page: &form::FormPage) {
     println!("Fields in the saved page: {}", page.fields.len());
     for asked in &page.fields {
         let field = &asked.field;
-        let label: String = field.label.chars().take(MAX_LABEL).collect();
+        let label = visible(&field.label);
         let label = if label.is_empty() {
             String::new()
         } else {
@@ -185,7 +236,7 @@ fn print_form_page(page: &form::FormPage) {
         let personal = asked
             .personal
             .map_or(String::new(), |p| format!(", asks for {}", named(p)));
-        println!("  {}{label}{required}{personal}", field.name);
+        println!("  {}{label}{required}{personal}", visible(&field.name));
     }
     if page.fields.is_empty() {
         println!(
@@ -198,24 +249,37 @@ fn print_form_page(page: &form::FormPage) {
     } else {
         personal.join(", ")
     };
-    let yes = |b: bool| if b { "yes" } else { "no" };
+    // A form can ask for more than its saved page shows, so a miss is never a 'no'.
+    let found = |b: bool| {
+        if b {
+            "yes"
+        } else {
+            "none found in the saved page"
+        }
+    };
     println!("Personal details asked for: {listed}");
-    println!("Needs an account: {}", yes(page.account));
+    println!("Needs an account: {}", found(page.account));
     println!(
         "Needs an identity document: {}",
-        yes(page.identity_document)
+        found(page.identity_document)
     );
 }
 
-fn form_json(entry: Option<&Entry>, forms: &[FormLevers], page: Option<&form::FormPage>) -> Value {
-    let forms: Vec<Value> = forms
+fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value {
+    let entries: Vec<Value> = entries
         .iter()
-        .map(|(url, levers)| {
-            let levers: Vec<Value> = levers
+        .map(|(entry, forms)| {
+            let forms: Vec<Value> = forms
                 .iter()
-                .map(|l| json!({ "lever": l, "title": law::law(*l).title, "provision": law::law(*l).provision }))
+                .map(|(url, levers)| {
+                    let levers: Vec<Value> = levers
+                        .iter()
+                        .map(|l| json!({ "lever": l, "title": law::law(*l).title, "provision": law::law(*l).provision }))
+                        .collect();
+                    json!({ "url": url, "levers": levers })
+                })
                 .collect();
-            json!({ "url": url, "levers": levers })
+            json!({ "id": entry.id, "name": entry.name, "forms": forms })
         })
         .collect();
     let page = page.map(|page| {
@@ -224,27 +288,24 @@ fn form_json(entry: Option<&Entry>, forms: &[FormLevers], page: Option<&form::Fo
             .iter()
             .map(|a| {
                 json!({
-                    "name": a.field.name,
-                    "label": a.field.label.chars().take(MAX_LABEL).collect::<String>(),
+                    "name": visible(&a.field.name),
+                    "label": visible(&a.field.label),
                     "element": a.field.element,
-                    "type": a.field.kind,
+                    "type": visible(&a.field.kind),
                     "required": a.field.required,
                     "personal": a.personal,
                 })
             })
             .collect();
+        // `true` when found, else `null`: the saved page cannot show that the form needs none.
         json!({
             "fields": fields,
             "personal": page.personal(),
-            "account": page.account,
-            "identity_document": page.identity_document,
+            "account": page.account.then_some(true),
+            "identity_document": page.identity_document.then_some(true),
         })
     });
-    json!({
-        "entry": entry.map(|e| json!({ "id": e.id, "name": e.name })),
-        "forms": forms,
-        "page": page,
-    })
+    json!({ "entries": entries, "page": page })
 }
 
 pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(), String> {

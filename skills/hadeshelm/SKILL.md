@@ -18,6 +18,7 @@ hadeshelm law --json                      # each request's legal basis, deadline
 hadeshelm law --replies --json            # what each recorded reply or refusal reason means
 hadeshelm registry list --json            # the packs and businesses to choose from
 hadeshelm registry list --kind people-search --json # only one kind of business
+hadeshelm registry check-form experian-marketing-au --page saved.html --json # what a form page the person saved asks
 hadeshelm scan                            # people-search sites' own pages, for the person to search
 hadeshelm checklist --no-passphrase       # data hygiene steps beyond letters, with official pages
 hadeshelm checklist --next --no-passphrase # the first step in full
@@ -29,6 +30,8 @@ These commands need no profile and no passphrase. Errors go to standard error wi
 - `letter`: HadesHelm can draft it. `details_used` names the identity fields the register expects for that business, not their values; a letter also holds any `--detail` text the person adds.
 - `manual`: run from overseas, with no letter. Show the person `note`, which says Australian law may not reach it, and give them `page_step` with `page`, then `forms`; they use them themselves.
 - `skip`: nothing to send; give the `reason`.
+
+`registry check-form` gives `account` and `identity_document` as `true` or `null`: `null` means none was found in the saved page, never that the form needs none, so tell the person to check the form itself.
 
 Show every item in `warnings`. Without the binary, the register entries and packs are in `registry/au/` in the [repository](https://github.com/yungSNAT/HadesHelm), but the planned steps, warnings and law table come only from running HadesHelm.
 
