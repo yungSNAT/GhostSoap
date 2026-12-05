@@ -104,9 +104,12 @@ fn a_label_leaves_out_what_is_hidden_inside_it() {
 #[test]
 fn an_unclosed_hidden_option_ends_at_the_next_option() {
     let html = "<select name=s><option hidden>Choose<option>AU</select>\
+        <select name=t><option hidden>A</option><optgroup label=g><option hidden>B\
+        <optgroup label=h><option hidden>C</select>\
+        <input name=u list=d><datalist id=d><option hidden>D</datalist>\
         <label>Later <input name=l></label>";
-    assert_eq!(field_names(html), ["s", "l"]);
-    assert_eq!(fields(html)[1].label, "Later");
+    assert_eq!(field_names(html), ["s", "t", "u", "l"]);
+    assert_eq!(fields(html)[3].label, "Later");
 }
 
 #[test]

@@ -71,7 +71,7 @@ pub fn read(page: &str) -> FormPage {
 }
 
 /// Words that name an identity document wherever they appear in a field's words.
-const DOCUMENTS: [&str; 13] = [
+const DOCUMENTS: [&str; 14] = [
     "licence",
     "license",
     "passport",
@@ -85,6 +85,7 @@ const DOCUMENTS: [&str; 13] = [
     "proof of age",
     "immicard",
     "utility bill",
+    "tax file number",
 ];
 /// Short words that name one only as whole words: 'paid card' holds no 'id card', and a
 /// 'customer ID' is no identity document.

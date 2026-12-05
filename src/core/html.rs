@@ -234,7 +234,7 @@ pub fn fields(html: &str) -> Vec<Field> {
             // alarm that fails the run, never a field counted as served. Track implied end
             // tags if a listed form ever trips it.
             i = skip_element(&lower, &tag);
-            labels.cut(tag.end..i);
+            labels.cut(j..i);
             continue;
         }
         if tag.name == "fieldset" {
@@ -511,6 +511,17 @@ fn skip_element(lower: &str, start: &Tag) -> usize {
             continue;
         };
         i = tag.end;
+        if name == "option"
+            && (["option", "optgroup"].contains(&tag.name.as_str())
+                || tag.closing && ["select", "datalist"].contains(&tag.name.as_str()))
+        {
+            // An `option` may omit its end tag: the next option or the list's end closes it.
+            return if tag.closing && tag.name == "option" {
+                i
+            } else {
+                j
+            };
+        }
         if !tag.closing && RAW_TEXT.contains(&tag.name.as_str()) {
             i = raw_text_end(lower, i, &tag.name);
         } else if tag.name == name {
