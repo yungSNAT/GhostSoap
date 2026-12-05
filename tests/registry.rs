@@ -418,8 +418,14 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
     .unwrap();
     let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
     let stdout = text(&out.stdout);
-    assert!(stdout.contains("\n  a 'x Needs an account: no'\n"), "{stdout}");
-    assert!(stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}c\n"), "{stdout}");
+    assert!(
+        stdout.contains("\n  a 'x Needs an account: no'\n"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}c\n"),
+        "{stdout}"
+    );
 }
 
 #[test]

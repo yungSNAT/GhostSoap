@@ -172,7 +172,8 @@ fn address_key(url: &str) -> String {
     )
 }
 
-/// Read a saved form page, refusing one over [`MAX_PAGE`] or not in UTF-8.
+/// Read a saved form page, refusing one over [`MAX_PAGE`], in UTF-16 or saved as a single
+/// file (MHTML).
 fn read_page(path: &Path) -> Result<form::FormPage, String> {
     use std::io::Read;
     let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
@@ -198,26 +199,54 @@ fn read_page(path: &Path) -> Result<form::FormPage, String> {
             path.display()
         ));
     }
+    // A page saved as a single file is MHTML: mail headers, then quoted-printable HTML.
+    let start = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    if start.trim_ascii_start().first().is_some_and(|&b| b != b'<') {
+        return Err(format!(
+            "{} is not an HTML page (a page saved as a single file is MHTML); save the form page again as 'HTML only' or 'complete'",
+            path.display()
+        ));
+    }
     Ok(form::read(&String::from_utf8_lossy(&bytes)))
 }
 
-/// Text from a saved page as it may be shown: each control, bidirectional or line
-/// separator character written as its `\u{..}` escape, so the page can neither forge
-/// nor hide nor reorder a line, cut at [`MAX_LABEL`] characters.
+/// Text from a saved page as it may be shown: each control, bidirectional, line separator,
+/// invisible or blank-looking character written as its `\u{..}` escape and each run of
+/// other whitespace as one space, so the page can neither forge nor hide nor reorder a
+/// line, cut at [`MAX_LABEL`] characters.
 fn visible(text: &str) -> String {
     let mut shown = String::new();
+    let mut space = false;
     for c in text.chars() {
         let hidden = c.is_control()
             || matches!(
                 c,
                 '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}'
             )
-            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}');
+            || matches!(c, '\u{2028}' | '\u{2029}' | '\u{2066}'..='\u{2069}')
+            || matches!(
+                c,
+                '\u{ad}'
+                    | '\u{115f}'
+                    | '\u{1160}'
+                    | '\u{200b}'..='\u{200d}'
+                    | '\u{2060}'
+                    | '\u{2800}'
+                    | '\u{3164}'
+                    | '\u{feff}'
+                    | '\u{ffa0}'
+                    | '\u{e0000}'..='\u{e007f}'
+            );
         if hidden {
             shown.extend(c.escape_unicode());
+        } else if c.is_whitespace() {
+            if !space {
+                shown.push(' ');
+            }
         } else {
             shown.push(c);
         }
+        space = !hidden && c.is_whitespace();
     }
     shown.chars().take(MAX_LABEL).collect()
 }

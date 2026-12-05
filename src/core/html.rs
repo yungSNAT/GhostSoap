@@ -187,18 +187,23 @@ pub struct Field {
     pub label: String,
 }
 
-/// The `name` of each field [`fields`] finds.
+/// The `name` of each field [`fields`] finds, each once, in page order.
 pub fn field_names(html: &str) -> Vec<String> {
-    fields(html).into_iter().map(|field| field.name).collect()
+    let mut names = HashSet::new();
+    fields(html)
+        .into_iter()
+        .map(|field| field.name)
+        .filter(|name| names.insert(name.clone()))
+        .collect()
 }
 
 /// Each `input`, `textarea` and `select` element in an HTML page that a user can fill in
-/// and that has a `name`, in page order with repeated names removed, ignoring comments and
-/// skipped elements: the fields a page serves without running a script.
+/// and that has a `name`, in page order, ignoring comments and skipped elements: the
+/// fields a page serves without running a script. Labels are slices of the page, each
+/// given to one field, so time and memory are linear in the page's size.
 pub fn fields(html: &str) -> Vec<Field> {
     let lower = html.to_ascii_lowercase();
     let mut fields: Vec<Field> = Vec::new();
-    let mut names = HashSet::new();
     let mut labels = Labels::default();
     let mut fieldsets = Fieldsets::default();
     let mut i = 0;
@@ -229,6 +234,7 @@ pub fn fields(html: &str) -> Vec<Field> {
             // alarm that fails the run, never a field counted as served. Track implied end
             // tags if a listed form ever trips it.
             i = skip_element(&lower, &tag);
+            labels.cut(tag.end..i);
             continue;
         }
         if tag.name == "fieldset" {
@@ -247,10 +253,7 @@ pub fn fields(html: &str) -> Vec<Field> {
             i = end;
         }
         if !tag.closing && ["input", "textarea", "select"].contains(&element) {
-            let field = control(source, element, !hidden && fieldsets.disabled == 0);
-            if let Some(field) = field.filter(|f| names.insert(f.name.clone())) {
-                fields.push(field);
-            }
+            fields.extend(control(source, element, !hidden && fieldsets.disabled == 0));
         }
     }
     labels.name(&mut fields);
@@ -279,8 +282,9 @@ impl Fieldsets {
     }
 }
 
-/// Whether the page has an `input` of type `file` anywhere outside comments and skipped
-/// elements, shown or hidden, named or not, disabled or not.
+/// Whether the page has an `input` of type `file` anywhere outside comments and `script`,
+/// `style` and `textarea` contents, shown or hidden, named or not, disabled or not: one in
+/// a `template` or `noscript` counts, as a script may draw the form from it.
 pub fn has_file_input(html: &str) -> bool {
     let lower = html.to_ascii_lowercase();
     let mut i = 0;
@@ -295,8 +299,7 @@ pub fn has_file_input(html: &str) -> bool {
         };
         i = match tag.name.as_str() {
             _ if tag.closing => tag.end,
-            "textarea" => raw_text_end(&lower, tag.end, "textarea"),
-            name if SKIPPED.contains(&name) => skip_element(&lower, &tag),
+            name @ ("textarea" | "script" | "style") => raw_text_end(&lower, tag.end, name),
             "input" => {
                 let kind = attribute(&html[j..tag.end], "type").unwrap_or_default();
                 if decode_entities(&kind).eq_ignore_ascii_case("file") {
@@ -317,8 +320,8 @@ struct Labels {
     open: Option<(Option<String>, usize, usize)>,
     /// Each closed `label`: its `for`, its text and the fields found inside it.
     closed: Vec<(Option<String>, String, Range<usize>)>,
-    /// The contents of each value-bearing element, in page order: a value the page gives,
-    /// never label text.
+    /// The contents of each value-bearing or hidden element, in page order, sorted and
+    /// disjoint: a value the page gives or text it hides, never label text.
     values: Vec<Range<usize>>,
 }
 
@@ -333,11 +336,16 @@ impl Labels {
             return None;
         }
         let end = raw_text_end(lower, tag.end, &tag.name);
-        match self.values.last_mut() {
-            Some(last) if inside => last.end = last.end.max(end),
-            _ => self.values.push(tag.end..end),
-        }
+        self.cut(tag.end..end);
         textarea.then_some(end)
+    }
+
+    /// Keep `range` of the page out of label text, joining the last cut if they overlap.
+    fn cut(&mut self, range: Range<usize>) {
+        match self.values.last_mut() {
+            Some(last) if last.end > range.start => last.end = last.end.max(range.end),
+            _ => self.values.push(range),
+        }
     }
 
     /// Note a `label` start or end `tag` found at `at` in `html`, after `fields` fields.
@@ -360,8 +368,10 @@ impl Labels {
         }
     }
 
-    /// Give each field the text of the label whose `for` is its `id`, or that holds it. A
-    /// `for` names the first field with that `id`; an empty one names none.
+    /// Give each field the text of the label whose `for` is its `id`, or that holds it
+    /// first, as HTML does. A `for` names the first field with that `id`; an empty one names
+    /// none. Labels are disjoint slices of the page and each moves to at most one field, so
+    /// all label text together is no longer than the page, however many fields a label holds.
     fn name(self, fields: &mut [Field]) {
         let mut ids: HashMap<String, usize> = HashMap::new();
         for (n, field) in fields.iter().enumerate().filter(|(_, f)| !f.id.is_empty()) {
@@ -369,11 +379,11 @@ impl Labels {
         }
         for (target, text, inside) in self.closed.into_iter().filter(|(_, t, _)| !t.is_empty()) {
             let labelled = match target {
-                Some(id) => ids.get(&id).map_or(0..0, |&n| n..n + 1),
-                None => inside,
+                Some(id) => ids.get(&id).copied(),
+                None => (!inside.is_empty()).then_some(inside.start),
             };
-            for field in &mut fields[labelled] {
-                field.label.clone_from(&text);
+            if let Some(n) = labelled {
+                fields[n].label = text;
             }
         }
     }
