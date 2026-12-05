@@ -214,7 +214,7 @@ hadeshelm forget [--no-passphrase] [--yes]   delete profile, records, bundles an
 hadeshelm completions <shell>        generate shell completions (bash, zsh, fish, powershell, elvish)
 ```
 
-`--json` is built for `plan`, `law` and `registry list`, which hold no personal details, for the agent skill in `skills/hadeshelm`, for `audit`, which prints the audit log's entries, and for `registry check-form`, which prints field names and labels from a page the user saved (never a value the page gives a field, with control characters escaped) and gives `account` and `identity_document` as `true` or `null`, never `false`; another command gets it only when its milestone names it. Output honours `NO_COLOR`, and no status is shown by colour alone; M2 output has no colour.
+`--json` is built for `plan`, `law` and `registry list`, which hold no personal details, for the agent skill in `skills/hadeshelm`, for `audit`, which prints the audit log's entries, and for `registry check-form`, which prints field names and labels from a page the user saved (never a value the page gives a field, with control characters escaped) and gives `account` and `identity_document` as `true`, `"unclear"` or `null`, never `false`; another command gets it only when its milestone names it. Output honours `NO_COLOR`, and no status is shown by colour alone; M2 output has no colour.
 
 ### Dependencies
 

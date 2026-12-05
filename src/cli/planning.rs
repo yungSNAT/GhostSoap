@@ -265,7 +265,12 @@ fn print_form_page(page: &form::FormPage) {
         let personal = asked
             .personal
             .map_or(String::new(), |p| format!(", asks for {}", named(p)));
-        println!("  {}{label}{required}{personal}", visible(&field.name));
+        let name = if field.name.is_empty() {
+            "(no name)".to_owned()
+        } else {
+            visible(&field.name)
+        };
+        println!("  {name}{label}{required}{personal}");
     }
     if page.fields.is_empty() {
         println!(
@@ -279,12 +284,10 @@ fn print_form_page(page: &form::FormPage) {
         personal.join(", ")
     };
     // A form can ask for more than its saved page shows, so a miss is never a 'no'.
-    let found = |b: bool| {
-        if b {
-            "yes"
-        } else {
-            "none found in the saved page"
-        }
+    let found = |answer: form::Answer| match answer {
+        form::Answer::Yes => "yes",
+        form::Answer::Unclear => "unclear: open the page and look for it yourself",
+        form::Answer::NoneFound => "none found in the saved page",
     };
     println!("Personal details asked for: {listed}");
     println!("Needs an account: {}", found(page.account));
@@ -326,12 +329,18 @@ fn form_json(entries: &[EntryForms<'_>], page: Option<&form::FormPage>) -> Value
                 })
             })
             .collect();
-        // `true` when found, else `null`: the saved page cannot show that the form needs none.
+        // `true` when found, `"unclear"` when the person should read the page, else `null`:
+        // the saved page cannot show that the form needs none.
+        let found = |answer: form::Answer| match answer {
+            form::Answer::Yes => json!(true),
+            form::Answer::Unclear => json!("unclear"),
+            form::Answer::NoneFound => Value::Null,
+        };
         json!({
             "fields": fields,
             "personal": page.personal(),
-            "account": page.account.then_some(true),
-            "identity_document": page.identity_document.then_some(true),
+            "account": found(page.account),
+            "identity_document": found(page.identity_document),
         })
     });
     json!({ "entries": entries, "page": page })

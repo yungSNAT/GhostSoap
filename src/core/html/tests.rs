@@ -349,4 +349,93 @@ fn a_select_ends_at_its_own_end_tag_not_one_in_a_comment() {
     let html = "<label>State<select name=s><!-- </select> --><option>SECRET</option></select>\
         </label>";
     assert_eq!(fields(html)[0].label, "State");
+    // Nor does a value end at a label's end, though that label's text stops there.
+    let html = "<label>A<select name=s><option>X</label>Y</select><input name=t></label>";
+    let labels: Vec<String> = fields(html).into_iter().map(|f| f.label).collect();
+    assert_eq!(labels, ["A", ""]);
+}
+
+#[test]
+fn a_field_without_a_name_is_kept_but_not_listed_for_the_weekly_check() {
+    let html = "<input type=password aria-label=Password><input name=a>";
+    assert_eq!(fields(html)[0].kind, "password");
+    assert_eq!(field_names(html), ["a"]);
+}
+
+#[test]
+fn notes_markup_it_does_not_fully_handle() {
+    for html in [
+        "<!-- open",
+        "<!-- a --!> b -->",
+        "<input name=a aria-label=\"&#0000000065;\">",
+        "<input name=\"&#97\">",
+        "<label>&#99999999999;</label>",
+        "</textarea>",
+        "</template>",
+        "</label>",
+        "</fieldset>",
+        "</select>",
+        "<input name=a",
+        "<input name='a>",
+        "<template>",
+        "<textarea name=t>",
+        "<div hidden>",
+        "<select name=s><option>a",
+    ] {
+        assert!(read_fields(html).1, "{html}");
+    }
+    for html in [
+        "<label>A <input name=a></label>",
+        "<!-- a --><!-->",
+        "<fieldset></fieldset>",
+        "<select name=s></select><datalist></datalist><output></output>",
+        "<textarea name=t>x</textarea>",
+        "<input name=\"&#97;&#x62;\">",
+        "<p>a<p>b</div>",
+    ] {
+        assert!(!read_fields(html).1, "{html}");
+    }
+}
+
+#[test]
+fn the_upload_scan_notes_markup_it_does_not_fully_handle() {
+    for html in [
+        "<textarea>",
+        "</script>",
+        "<!-- --!>",
+        "<input type=text aria-label=\"&#00000000065;\">",
+        "<div",
+    ] {
+        assert_eq!(has_file_input(html), (false, true), "{html}");
+    }
+    assert_eq!(
+        has_file_input("<input type=\"&#0000000102;ile\">"),
+        (true, false)
+    );
+    assert_eq!(has_file_input("<input type=file"), (true, true));
+    assert_eq!(has_file_input("<textarea>x</textarea>"), (false, false));
+}
+
+#[test]
+fn decodes_references_at_least_as_generously_as_a_browser() {
+    assert_eq!(
+        decode_any("&#0000000102;&#x66&#102ile&shy;&nbsp&foo;&ampx&#;&#X41;&#99999999999;&"),
+        "fffile  &ampx&#;A\u{fffd}&"
+    );
+    assert_eq!(decode_any("&AMP;&lt&gt;&quot;&apos;"), "&<>\"'");
+}
+
+#[test]
+fn crude_runs_skip_nothing_and_stay_within_twice_the_page() {
+    assert_eq!(
+        crude_runs("<!-- <input type=file> --><label>Pass<b>port</b></label><OPTION>Id&#32;card"),
+        [
+            "<label>pass<b>port</b>",
+            "<input type=file> -->",
+            "<option>id card"
+        ]
+    );
+    let html = "<label><input title=\"".repeat(10_000);
+    let total: usize = crude_runs(&html).iter().map(String::len).sum();
+    assert!(total <= 2 * html.len(), "{total}");
 }

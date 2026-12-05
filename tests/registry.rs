@@ -300,6 +300,33 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
 }
 
 #[test]
+fn check_form_says_unclear_when_the_crude_scan_finds_what_the_reader_did_not() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("unclear.html");
+    std::fs::write(
+        &page,
+        "<label>Password <input type=password></label><!-- <input type=file> -->",
+    )
+    .unwrap();
+    let page = page.to_str().unwrap();
+    let stdout = text(&check_form(&["apollo-au", "--page", page]).stdout);
+    assert!(
+        stdout.contains(
+            "  (no name) 'Password'\n\
+             Personal details asked for: none found\n\
+             Needs an account: yes\n\
+             Needs an identity document: unclear: open the page and look for it yourself\n"
+        ),
+        "{stdout}"
+    );
+    let json = check_form(&["apollo-au", "--page", page, "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(json["page"]["fields"][0]["name"], "");
+    assert_eq!(json["page"]["account"], true);
+    assert_eq!(json["page"]["identity_document"], "unclear");
+}
+
+#[test]
 fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
     let tmp = tempfile::tempdir().unwrap();
     let page = tmp.path().join("forged.html");
