@@ -347,12 +347,14 @@ pub fn is_tag(tag: &str) -> bool {
 pub fn normalise_tag(typed: &str) -> String {
     let typed = typed.trim().trim_start_matches('[').trim_end_matches(']');
     let upper = typed.to_ascii_uppercase();
-    let prefix = &upper[..upper.len().min(3)];
     match tag_code(&upper) {
-        Some(code) => format!(
-            "{prefix}{}",
-            code.replace(['I', 'L'], "1").replace('O', "0")
-        ),
+        Some(code) => {
+            let prefix = &upper[..upper.len() - code.len()];
+            format!(
+                "{prefix}{}",
+                code.replace(['I', 'L'], "1").replace('O', "0")
+            )
+        }
         None => upper,
     }
 }
@@ -484,6 +486,7 @@ mod tests {
             assert_eq!(normalise_tag(typed), "GS-7K3QX", "{typed:?}");
         }
         assert_eq!(normalise_tag("gs-o1Li0"), "GS-01110");
+        assert_eq!(normalise_tag("HHé"), "HHé");
         assert_eq!(
             normalise_tag("cotality"),
             "COTALITY",

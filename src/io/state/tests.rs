@@ -8,6 +8,7 @@ use super::*;
 use crate::core::register::{ChannelKind, Lever};
 use crate::core::tracker::{Message, Request};
 
+mod discovery;
 mod export;
 
 fn profile() -> Profile {
@@ -48,7 +49,10 @@ fn a_held_lock_stops_a_write() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
     let err = create(dir.path(), &State::new(profile()), secret("pass phrase")).unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm is writing"));
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     assert!(!state_path(dir.path()).exists());
 }
 
@@ -267,7 +271,10 @@ fn a_failed_migration_leaves_the_m2_file_as_it_was() {
 
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
     let err = update(dir.path(), m2(), add("HH-7K3QX")).unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm is writing"));
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     unchanged("a held lock");
     fs::remove_file(dir.path().join(LOCK_FILE)).unwrap();
 
@@ -421,89 +428,6 @@ fn update_without_a_state_says_to_run_init() {
         assert!(err.to_string().contains("run `hadeshelm init` first"));
         assert!(!home.join(LOCK_FILE).exists());
     }
-}
-
-#[test]
-fn linux_falls_back_to_the_home_folder_without_xdg_data_home() {
-    let vars = |name: &str| (name == "HOME").then(|| "home".into());
-    assert_eq!(
-        data_dir_for("linux", vars, |_| false).unwrap(),
-        Path::new("home/.local/share/hadeshelm")
-    );
-}
-
-#[test]
-fn data_directory_uses_the_platform_and_explicit_override() {
-    let env = std::collections::BTreeMap::from([
-        ("LOCALAPPDATA", "appdata"),
-        ("HOME", "home"),
-        ("XDG_DATA_HOME", "xdg"),
-        ("HADESHELM_HOME", ""),
-    ]);
-    let vars = |name: &str| env.get(name).map(std::ffi::OsString::from);
-    for (os, parent, rest) in [
-        ("windows", "appdata", "HadesHelm"),
-        ("macos", "home", "Library/Application Support/HadesHelm"),
-        ("linux", "xdg", "hadeshelm"),
-    ] {
-        assert_eq!(
-            data_dir_for(os, vars, |_| false).unwrap(),
-            Path::new(parent).join(rest)
-        );
-        assert_eq!(
-            data_dir_for(
-                os,
-                |name| (name == "HADESHELM_HOME").then(|| "override".into()),
-                |_| false
-            )
-            .unwrap(),
-            Path::new("override")
-        );
-    }
-}
-
-#[test]
-fn data_directory_still_finds_state_from_before_the_rename() {
-    let env = std::collections::BTreeMap::from([
-        ("LOCALAPPDATA", "appdata"),
-        ("HOME", "home"),
-        ("XDG_DATA_HOME", "xdg"),
-    ]);
-    let vars = |name: &str| env.get(name).map(std::ffi::OsString::from);
-    for (os, parent, current, legacy) in [
-        ("windows", "appdata", "HadesHelm", "GhostSoap"),
-        (
-            "macos",
-            "home",
-            "Library/Application Support/HadesHelm",
-            "Library/Application Support/GhostSoap",
-        ),
-        ("linux", "xdg", "hadeshelm", "ghostsoap"),
-    ] {
-        let (current, legacy) = (
-            Path::new(parent).join(current),
-            Path::new(parent).join(legacy),
-        );
-        // Only the GhostSoap folder exists: it is used.
-        assert_eq!(data_dir_for(os, vars, |p| p == legacy).unwrap(), legacy);
-        // Both exist: the HadesHelm folder wins.
-        assert_eq!(data_dir_for(os, vars, |_| true).unwrap(), current);
-    }
-    // The old variable still works, and the new one wins over it.
-    let old = |name: &str| (name == "GHOSTSOAP_HOME").then(|| "old".into());
-    assert_eq!(
-        data_dir_for("linux", old, |_| false).unwrap(),
-        Path::new("old")
-    );
-    let both = |name: &str| match name {
-        "GHOSTSOAP_HOME" => Some("old".into()),
-        "HADESHELM_HOME" => Some("new".into()),
-        _ => None,
-    };
-    assert_eq!(
-        data_dir_for("linux", both, |_| false).unwrap(),
-        Path::new("new")
-    );
 }
 
 #[test]

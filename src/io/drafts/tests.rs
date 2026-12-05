@@ -6,7 +6,14 @@
 
 use super::*;
 
+mod migration;
 mod remove;
+
+fn add_record(dir: &Path, first: &str, name: &str) -> io::Result<()> {
+    let mut records = read_manifest(dir)?;
+    set_record(&mut records, first, name);
+    save_manifest(dir, &records)
+}
 
 #[test]
 fn drafts_ignore_other_extensions_and_report_filesystem_errors() {
@@ -349,19 +356,20 @@ fn a_draft_never_replaces_a_file_and_leftovers_stay_reported() {
 }
 
 #[test]
-fn a_held_lock_stops_write_and_clean() {
+fn the_ghostsoap_lock_stops_write_clean_and_redraft() {
     let dir = tempfile::tempdir().unwrap();
     let drafts = dir.path().join("drafts");
     write(&drafts, "a-HH-11111.eml", "x").unwrap();
-    fs::write(drafts.join(LOCK), "").unwrap();
+    let lock = drafts.join(".ghostsoap-drafts.lock");
+    fs::write(&lock, "").unwrap();
     let err = write(&drafts, "b-HH-22222.eml", "y").unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm"), "{err}");
+    let message = err.to_string();
+    assert!(message.contains("another HadesHelm or GhostSoap"), "{err}");
+    assert!(message.contains("only when both programs are closed"));
     assert!(clean(&drafts, true).is_err());
+    assert!(Redraft::default().stage(&drafts, "a-HH-11111.eml").is_err());
     assert!(drafts.join("a-HH-11111.eml").exists());
-    assert!(
-        drafts.join(LOCK).exists(),
-        "someone else's lock is left alone"
-    );
+    assert!(lock.exists(), "someone else's lock is left alone");
 }
 
 #[cfg(unix)]
@@ -414,7 +422,7 @@ fn draft_checks_report_errors_other_than_a_missing_draft() {
     let path = write(&drafts, name, "letter").unwrap();
     // A name longer than the file system allows cannot be looked up at all.
     let long = format!("{}-HH-11111.eml", "a".repeat(300));
-    let err = draft_present(&drafts.join(&long)).unwrap_err();
+    let err = entry_present(&drafts.join(&long)).unwrap_err();
     assert_ne!(err.kind(), io::ErrorKind::NotFound);
     assert!(draft_status(&drafts, &long, &[]).is_err());
 
@@ -427,66 +435,4 @@ fn draft_checks_report_errors_other_than_a_missing_draft() {
     let Some(status) = status else { return };
     let kind = status.err().map(|e| e.kind());
     assert_eq!(kind, Some(io::ErrorKind::PermissionDenied));
-}
-
-#[test]
-fn a_manifest_from_before_the_rename_is_read_and_then_replaced() {
-    let dir = tempfile::tempdir().unwrap();
-    let drafts = private_folder(dir.path());
-    // A folder GhostSoap wrote: its manifest name and a GS- draft.
-    let old = "example-au-GS-ABCDE.eml";
-    fs::write(drafts.join(old), "old letter").unwrap();
-    let legacy = drafts.join(LEGACY_MANIFEST);
-    fs::write(&legacy, format!("{} {old}\n", sha256(b"old letter"))).unwrap();
-    assert_eq!(
-        read_manifest(&drafts).unwrap(),
-        [(sha256(b"old letter"), old.to_owned())]
-    );
-
-    // A new draft carries the GhostSoap records into HadesHelm's manifest.
-    let new = "example-au-HH-FGHJK.eml";
-    write(&drafts, new, "new letter").unwrap();
-    assert!(!legacy.exists());
-    assert_eq!(
-        read_manifest(&drafts).unwrap(),
-        [
-            (sha256(b"old letter"), old.to_owned()),
-            (sha256(b"new letter"), new.to_owned())
-        ]
-    );
-
-    // `clean` deletes both, and the emptied folder goes.
-    let cleaned = clean(&drafts, true).unwrap();
-    assert_eq!(cleaned.deleted, 2);
-    assert!(!drafts.exists());
-}
-
-#[test]
-fn clean_deletes_a_ghostsoap_folder_with_only_its_old_manifest() {
-    let dir = tempfile::tempdir().unwrap();
-    let drafts = private_folder(dir.path());
-    let old = "example-au-GS-ABCDE.txt";
-    fs::write(drafts.join(old), "old letter").unwrap();
-    fs::write(
-        drafts.join(LEGACY_MANIFEST),
-        format!("{} {old}\n", sha256(b"old letter")),
-    )
-    .unwrap();
-    assert!(is_leftover(".ghostsoap-drafts.12-34.tmp"));
-    assert!(is_leftover(".example-au-GS-ABCDE.eml.tmp"));
-    let cleaned = clean(&drafts, true).unwrap();
-    assert_eq!(cleaned.deleted, 1);
-    assert!(!drafts.exists(), "nothing of GhostSoap's is left behind");
-}
-
-/// A `drafts` folder in `parent` that only its owner can open, as GhostSoap made them.
-fn private_folder(parent: &Path) -> PathBuf {
-    let drafts = parent.join("drafts");
-    fs::create_dir(&drafts).unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&drafts, fs::Permissions::from_mode(0o700)).unwrap();
-    }
-    drafts
 }

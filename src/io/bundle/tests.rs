@@ -357,27 +357,27 @@ fn write_failure_removes_partial_file_and_missing_parent_bundle_errors() {
 #[test]
 fn escalation_dir_matcher_handles_day_20_and_gs20_tags() {
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-HH-TEST1-2026-11-19"),
-        Some(("HH-TEST1", "2026-11-19"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-19"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-HH-TEST1-2026-11-20"),
-        Some(("HH-TEST1", "2026-11-20"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-20"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-HH-TEST1-2026-11-21"),
-        Some(("HH-TEST1", "2026-11-21"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-21"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-HH-20ABC-2026-11-20"),
-        Some(("HH-20ABC", "2026-11-20"))
+        escalation_manifest_header("hadeshelm-escalation-GS-20ABC-2026-11-20"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-short"),
+        escalation_manifest_header("hadeshelm-escalation-short"),
         None
     );
     assert_eq!(
-        split_escalation_dir_name("hadeshelm-escalation-HH-TEST1_2026-11-20"),
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1_2026-11-20"),
         None
     );
 
@@ -455,8 +455,8 @@ fn escalation_bundle_records_state_and_s40_notices_and_omits_when_clear() {
 #[test]
 fn escalation_bundles_from_before_the_rename_are_still_recognised() {
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-20ABC-2026-11-20"),
-        Some(("GS-20ABC", "2026-11-20"))
+        escalation_manifest_header("ghostsoap-escalation-GS-20ABC-2026-11-20"),
+        Some(LEGACY_MANIFEST_HEADER)
     );
     let tmp = tempfile::tempdir().unwrap();
     let old = tmp.path().join("ghostsoap-escalation-GS-TEST1-2026-11-24");

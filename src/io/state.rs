@@ -17,7 +17,7 @@ use std::time::Duration;
 use age::secrecy::SecretString;
 use serde::Deserialize;
 
-use crate::core::audit::{self, AuditSummary, MANIFEST_HEADERS};
+use crate::core::audit::{self, AuditSummary, LEGACY_MANIFEST_HEADER, MANIFEST_HEADER};
 use crate::core::law::{self, Deadline};
 use crate::core::profile::Profile;
 use crate::core::register::Lever;
@@ -32,8 +32,6 @@ const LOCK_FILE: &str = "state.lock";
 const EXPORT_HEADER: &str = "# HadesHelm export of ";
 /// How an export written before the rename to HadesHelm begins, before its date.
 const LEGACY_EXPORT_HEADER: &str = "# GhostSoap export of ";
-/// The default export name's prefixes: HadesHelm's, then GhostSoap's from before the rename.
-const EXPORT_PREFIXES: [&str; 2] = ["hadeshelm-export-", "ghostsoap-export-"];
 /// The highest scrypt work factor (2^22) a state file may ask for: the reference age
 /// implementation's default, about 15 seconds and 4 GiB on a modern machine.
 const MAX_WORK_FACTOR: u8 = 22;
@@ -61,14 +59,14 @@ pub fn data_dir() -> io::Result<PathBuf> {
     data_dir_for(
         env::consts::OS,
         |name| env::var_os(name),
-        |path| fs::symlink_metadata(path).is_ok(),
+        |path| fs::symlink_metadata(path).map(|_| ()),
     )
 }
 
 fn data_dir_for(
     os: &str,
     var: impl Fn(&str) -> Option<std::ffi::OsString>,
-    exists: impl Fn(&Path) -> bool,
+    inspect: impl Fn(&Path) -> io::Result<()>,
 ) -> io::Result<PathBuf> {
     let var = |name: &str| var(name).filter(|v| !v.is_empty()).map(PathBuf::from);
     if let Some(home) = var("HADESHELM_HOME").or_else(|| var("GHOSTSOAP_HOME")) {
@@ -90,7 +88,12 @@ fn data_dir_for(
     let base =
         base.ok_or_else(|| io::Error::other("cannot find a data directory; set HADESHELM_HOME"))?;
     let (current, legacy) = (base.join(current), base.join(legacy));
-    Ok(if !exists(&current) && exists(&legacy) {
+    let exists = |path: &Path| match inspect(path) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    };
+    Ok(if !exists(&current)? && exists(&legacy)? {
         legacy
     } else {
         current
@@ -312,32 +315,47 @@ fn discard(path: &Path, error: &io::Error) -> io::Error {
     )
 }
 
-/// Whether `path` is an export HadesHelm wrote under its default name: a regular file (never
-/// a link, pipe or folder), dated, and starting with the line `export` writes. Only that
-/// line's first bytes are read.
-fn has_dated_prefix_and_header(path: &Path, suffix: &str, headers: &[&str]) -> bool {
+/// A default export or its manifest is a dated regular file with the header from the
+/// version named in its filename. Only the first bytes are read.
+fn has_dated_prefix_and_header(
+    path: &Path,
+    suffix: &str,
+    current_header: &str,
+    legacy_header: &str,
+) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let dated = EXPORT_PREFIXES
-        .iter()
-        .find_map(|prefix| name.strip_prefix(prefix))
-        .and_then(|rest| rest.strip_suffix(suffix))
-        .is_some_and(|date| jiff::civil::Date::strptime("%Y-%m-%d", date).is_ok());
-    if !dated || !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file()) {
+    let header = [
+        ("hadeshelm-export-", current_header),
+        ("ghostsoap-export-", legacy_header),
+    ]
+    .into_iter()
+    .find_map(|(prefix, header)| {
+        let date = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
+        jiff::civil::Date::strptime("%Y-%m-%d", date)
+            .is_ok()
+            .then_some(header)
+    });
+    let Some(header) = header else { return false };
+    if !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file()) {
         return false;
     }
-    let longest = headers.iter().map(|h| h.len()).max().unwrap_or(0);
     let mut start = Vec::new();
     fs::File::open(path)
-        .and_then(|file| file.take(longest as u64).read_to_end(&mut start))
-        .is_ok_and(|_| headers.iter().any(|h| start.starts_with(h.as_bytes())))
+        .and_then(|file| file.take(header.len() as u64).read_to_end(&mut start))
+        .is_ok_and(|_| start == header.as_bytes())
 }
 
 fn is_export(path: &Path) -> bool {
-    has_dated_prefix_and_header(path, ".toml", &[EXPORT_HEADER, LEGACY_EXPORT_HEADER])
+    has_dated_prefix_and_header(path, ".toml", EXPORT_HEADER, LEGACY_EXPORT_HEADER)
 }
 
 fn is_export_manifest(path: &Path) -> bool {
-    has_dated_prefix_and_header(path, ".toml.sha256", &MANIFEST_HEADERS)
+    has_dated_prefix_and_header(
+        path,
+        ".toml.sha256",
+        MANIFEST_HEADER,
+        LEGACY_MANIFEST_HEADER,
+    )
 }
 
 /// The files in the data folder `forget` deletes: the state file, a temporary file an
@@ -486,8 +504,9 @@ impl Lock {
                 io::ErrorKind::AlreadyExists => io::Error::new(
                     e.kind(),
                     format!(
-                        "{} exists: another HadesHelm is writing, or one stopped mid-write; \
-                         delete it if no HadesHelm is running",
+                        "{} exists: another HadesHelm or GhostSoap process is writing, \
+                         or one stopped mid-write. Remove the lock only when both programs \
+                         are closed.",
                         path.display()
                     ),
                 ),

@@ -51,6 +51,7 @@ mimalloc = { version = "0.1", features = ["no_thp"] }
 # Windows only: the System32 directory comes from the system, not from an environment
 # variable (`scan --open` runs rundll32.exe by absolute path).
 [target.'cfg(windows)'.dependencies]
+atomicwrites = "0.4.4"
 known-folders = "1.4.2"
 
 [dev-dependencies]

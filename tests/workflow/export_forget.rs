@@ -180,6 +180,84 @@ fn forget_without_the_passphrase_deletes_the_state_and_says_what_it_skipped() {
     assert!(text(&nothing.stdout).contains("nothing to delete"));
 }
 
+#[test]
+fn forget_preserves_backups_with_another_versions_default_name() {
+    let home = tempfile::tempdir().unwrap();
+    let mut files = Vec::new();
+    for (prefix, writer, date, remove) in [
+        ("hadeshelm", "HadesHelm", "2026-11-16", true),
+        ("hadeshelm", "GhostSoap", "2026-11-17", false),
+        ("ghostsoap", "GhostSoap", "2026-11-16", true),
+        ("ghostsoap", "HadesHelm", "2026-11-17", false),
+    ] {
+        let export = format!("{prefix}-export-{date}.toml");
+        let bundle = home
+            .path()
+            .join(format!("{prefix}-escalation-GS-ABCDE-{date}"));
+        fs::create_dir(&bundle).unwrap();
+        let manifest = format!("# {writer} SHA-256 manifest of {date} (fixture)\n");
+        for (path, contents) in [
+            (
+                home.path().join(&export),
+                format!("# {writer} export of {date}. Fixture\n"),
+            ),
+            (
+                home.path().join(format!("{export}.sha256")),
+                manifest.clone(),
+            ),
+            (bundle.join("manifest.sha256"), manifest),
+            (bundle.join("record.toml"), "fictional request".to_owned()),
+        ] {
+            fs::write(&path, &contents).unwrap();
+            files.push((path, contents, remove));
+        }
+    }
+    let forgot = hadeshelm(home.path(), &["forget", "--no-passphrase", "--yes"], "");
+    assert_eq!(forgot.status.code(), Some(0), "{}", text(&forgot.stderr));
+    for (path, contents, remove) in files {
+        if remove {
+            assert!(
+                !path.exists(),
+                "{} should have been removed",
+                path.display()
+            );
+        } else {
+            assert_eq!(
+                fs::read_to_string(&path).unwrap(),
+                contents,
+                "{}",
+                path.display()
+            );
+        }
+    }
+}
+
+#[test]
+fn forget_preserves_ghostsoap_bundles_named_with_hadeshelm_tags() {
+    let home = tempfile::tempdir().unwrap();
+    let bundle = home.path().join("ghostsoap-escalation-HH-ABCDE-2026-11-18");
+    fs::create_dir(&bundle).unwrap();
+    let fixtures = [
+        (
+            "manifest.sha256",
+            "# GhostSoap SHA-256 manifest of 2026-11-18 (fixture)\n",
+        ),
+        ("record.toml", "fictional custom backup"),
+    ];
+    for (name, contents) in fixtures {
+        fs::write(bundle.join(name), contents).unwrap();
+    }
+
+    let forgot = hadeshelm(home.path(), &["forget", "--no-passphrase", "--yes"], "");
+    assert_eq!(forgot.status.code(), Some(0), "{}", text(&forgot.stderr));
+    for (name, contents) in fixtures {
+        let path = bundle.join(name);
+        let saved =
+            fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(saved, contents, "{}", path.display());
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn forget_reports_a_folder_it_cannot_clean_and_deletes_the_rest() {

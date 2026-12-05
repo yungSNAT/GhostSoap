@@ -21,11 +21,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::io::state::{Lock, create_private_dir};
 
+mod manifest_replace;
+use manifest_replace::replace_manifest;
+
 const MANIFEST: &str = ".hadeshelm-drafts";
 /// The manifest's name before the rename to HadesHelm: read when `MANIFEST` is missing, and
 /// removed once its records are saved under `MANIFEST`.
 const LEGACY_MANIFEST: &str = ".ghostsoap-drafts";
-const LOCK: &str = ".hadeshelm-drafts.lock";
+// GhostSoap and HadesHelm must lock the same draft folder with the same name.
+const LOCK: &str = ".ghostsoap-drafts.lock";
 const PENDING: &str = "pending";
 
 /// What `clean` did.
@@ -69,13 +73,15 @@ pub fn write(dir: &Path, name: &str, text: &str) -> io::Result<PathBuf> {
             format!("{} already exists", path.display()),
         ));
     }
+    let mut records = read_manifest(dir)?;
+    set_record(&mut records, &sha256(text.as_bytes()), name);
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
     let mut file = private_file(OpenOptions::new().write(true).create_new(true)).open(&tmp)?;
     // From here the temporary file is this call's own, so it may remove it.
     let published = file
         .write_all(text.as_bytes())
         .and_then(|()| file.sync_all())
-        .and_then(|()| add_record(dir, &sha256(text.as_bytes()), name))
+        .and_then(|()| save_manifest(dir, &records))
         .and_then(|()| fs::hard_link(&tmp, &path).map_err(|e| link_failure(e, &path)));
     drop(file);
     let _ = fs::remove_file(&tmp);
@@ -124,32 +130,28 @@ fn set_record(records: &mut Vec<Record>, first: &str, name: &str) {
     records.push((first.to_owned(), name.to_owned()));
 }
 
-fn add_record(dir: &Path, first: &str, name: &str) -> io::Result<()> {
-    let mut records = read_manifest(dir)?;
-    set_record(&mut records, first, name);
-    save_manifest(dir, &records)
-}
-
 /// The manifest's records, the last for each name winning; none if it is missing. Refuses a
-/// symbolic link or anything but a plain file at its name.
+/// symbolic link, anything but a plain file at its name, or both manifest names together.
 fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
-    let mut path = dir.join(MANIFEST);
-    if fs::symlink_metadata(&path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
-        path = dir.join(LEGACY_MANIFEST);
-    }
-    match fs::symlink_metadata(&path) {
-        Ok(meta) if !meta.is_file() => {
+    let current = dir.join(MANIFEST);
+    let legacy = dir.join(LEGACY_MANIFEST);
+    let path = match (plain_file_present(&current)?, plain_file_present(&legacy)?) {
+        (true, true) => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("{} is not a plain file", path.display()),
+                format!(
+                    "{} contains both draft manifests ({MANIFEST} and {LEGACY_MANIFEST}). \
+                 Use a separate draft folder with --out for new drafts.",
+                    dir.display()
+                ),
             ));
         }
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e),
-        Ok(_) => {}
-    }
+        (true, false) => current,
+        (false, true) => legacy,
+        (false, false) => return Ok(Vec::new()),
+    };
     let mut records = Vec::new();
-    for (first, name) in fs::read_to_string(&path)?
+    for (first, name) in fs::read_to_string(path)?
         .lines()
         .filter_map(|l| l.split_once(' '))
         .filter(|&(_, name)| is_draft(name))
@@ -159,44 +161,64 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
     Ok(records)
 }
 
+fn plain_file_present(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(true),
+        Ok(_) => Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("{} is not a plain file", path.display()),
+        )),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
 /// Replace the manifest with `records`, or remove it when none remain. The new copy is
 /// written and synced under a new name of this update's own, then renamed over the old one;
 /// a copy left by an update that stopped part-way stays and `clean` reports it.
 fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
-    let path = dir.join(MANIFEST);
+    save_manifest_with(dir, records, plain_file_present, sync_dir)
+}
+
+fn save_manifest_with(
+    dir: &Path,
+    records: &[Record],
+    inspect_legacy: impl FnOnce(&Path) -> io::Result<bool>,
+    mut sync: impl FnMut(&Path) -> io::Result<()>,
+) -> io::Result<()> {
     let legacy = dir.join(LEGACY_MANIFEST);
+    let has_legacy = inspect_legacy(&legacy)?;
     if records.is_empty() {
-        remove_if_present(&path)?;
-        remove_legacy_manifest(&legacy)?;
-        return sync_dir(dir);
+        // On Unix, flush draft removals before forgetting their receipts.
+        sync(dir)?;
+        remove_if_present(&dir.join(MANIFEST))?;
+        if has_legacy {
+            remove_if_present(&legacy)?;
+        }
+        return sync(dir);
     }
     // A name of this update's own: a file already at it, whoever left it, is never touched.
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let tmp = dir.join(format!("{MANIFEST}.{}-{nanos}.tmp", std::process::id()));
+    let name = format!("{MANIFEST}.{}-{nanos}.tmp", std::process::id());
+    let tmp = dir.join(&name);
     let mut file = private_file(OpenOptions::new().write(true).create_new(true)).open(&tmp)?;
     let written = records
         .iter()
         .try_for_each(|(first, name)| writeln!(file, "{first} {name}"))
         .and_then(|()| file.sync_all());
     drop(file);
-    let replaced = written.and_then(|()| fs::rename(&tmp, &path));
+    let replaced = written.and_then(|()| replace_manifest(dir, &name));
     if replaced.is_err() {
         let _ = fs::remove_file(&tmp);
     }
     replaced?;
-    // `read_manifest` read the legacy manifest's records, if any, into `records`.
-    remove_legacy_manifest(&legacy)?;
-    sync_dir(dir)
-}
-
-/// Remove the manifest GhostSoap wrote before the rename, once `MANIFEST` holds its records.
-/// Only a plain file is removed; anything else at that name is left for `read_manifest` to
-/// refuse.
-fn remove_legacy_manifest(legacy: &Path) -> io::Result<()> {
-    if fs::symlink_metadata(legacy).is_ok_and(|meta| meta.is_file()) {
-        remove_if_present(legacy)?;
+    // On Windows `replace_manifest` flushes the rename. Unix flushes the directory here.
+    sync(dir)?;
+    if has_legacy {
+        remove_if_present(&legacy)?;
+        sync(dir)?;
     }
     Ok(())
 }
@@ -375,7 +397,7 @@ fn report_unlisted(dir: &Path, listed: &[String], cleaned: &mut Cleaned) -> io::
 
 /// Check all earlier drafts before the first deletion in a redraft batch.
 pub(crate) fn can_remove(dir: &Path, name: &str) -> io::Result<bool> {
-    if !draft_present(&dir.join(name))? {
+    if !entry_present(&dir.join(name))? {
         return Ok(true);
     }
     check_private(dir)?;
@@ -391,7 +413,7 @@ enum DraftStatus {
     Changed,
 }
 
-fn draft_present(path: &Path) -> io::Result<bool> {
+fn entry_present(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Err(e)
             if matches!(
@@ -488,7 +510,7 @@ pub(crate) struct Redraft {
 
 impl Redraft {
     pub(crate) fn stage(&mut self, dir: &Path, name: &str) -> io::Result<()> {
-        if !draft_present(&dir.join(name))? {
+        if !entry_present(&dir.join(name))? {
             return Ok(());
         }
         if !self.locks.contains_key(dir) {
