@@ -381,6 +381,11 @@ fn notes_markup_it_does_not_fully_handle() {
         "<textarea name=t>",
         "<div hidden>",
         "<select name=s><option>a",
+        "<input a=b=\"c d=\"e><f\" type=text name=q>",
+        "<p a=b='c d='e><f'>",
+        "<datalist></select></datalist>",
+        "<label>A <input name=a>",
+        "<fieldset><input name=a>",
     ] {
         assert!(read_fields(html).1, "{html}");
     }
@@ -392,6 +397,7 @@ fn notes_markup_it_does_not_fully_handle() {
         "<textarea name=t>x</textarea>",
         "<input name=\"&#97;&#x62;\">",
         "<p>a<p>b</div>",
+        "<a href=x?q=\"1\" title=\"a=b\">a</a><br/><input/type=text name=q>",
     ] {
         assert!(!read_fields(html).1, "{html}");
     }
@@ -405,6 +411,7 @@ fn the_upload_scan_notes_markup_it_does_not_fully_handle() {
         "<!-- --!>",
         "<input type=text aria-label=\"&#00000000065;\">",
         "<div",
+        "<input a=b=\"c d=\"e><f\" type=text>",
     ] {
         assert_eq!(has_file_input(html), (false, true), "{html}");
     }
@@ -434,6 +441,11 @@ fn crude_runs_skip_nothing_and_stay_within_twice_the_page() {
             "<input type=file> -->",
             "<option>id card"
         ]
+    );
+    // A start tag ends where HTML's attribute rules end it, not at a quoted `>`.
+    assert_eq!(
+        crude_runs("<input a=b=\"c d=\"e><f\" type=file><p>"),
+        ["<input a=b=\"c d=\"e><f\" type=file>"]
     );
     let html = "<label><input title=\"".repeat(10_000);
     let total: usize = crude_runs(&html).iter().map(String::len).sum();

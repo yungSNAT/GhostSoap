@@ -216,8 +216,8 @@ fn check_form_lists_what_a_saved_form_asks_for() {
         "Needs an account: yes",
         "Needs an identity document: yes",
         "HadesHelm sent nothing and read no profile. It reads the saved page's fields by their \
-         words, not hidden sections, forms a script draws, later steps or the page's text, so \
-         check the form itself before you fill it in.",
+         words, not hidden sections, forms a script draws, a form inside a frame, later steps or \
+         the page's text, so check the form itself before you fill it in.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }
@@ -284,7 +284,7 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     let stdout = text(&out.stdout);
     assert!(stdout.starts_with("Not in the register, so no request is recorded for this form.\nForm: HTTPS://forms.example.com/remove\n"));
     assert!(
-        stdout.contains("Fields in the saved page: 0\n  none found: a script may draw the form.")
+        stdout.contains("Fields in the saved page: 0\n  none found: a script may draw the form or a frame may hold it.")
     );
     // It cannot know that the form needs no account or identity document, so it never says so.
     assert!(stdout.contains(
@@ -324,6 +324,29 @@ fn check_form_says_unclear_when_the_crude_scan_finds_what_the_reader_did_not() {
     assert_eq!(json["page"]["fields"][0]["name"], "");
     assert_eq!(json["page"]["account"], true);
     assert_eq!(json["page"]["identity_document"], "unclear");
+}
+
+#[test]
+fn check_form_counts_the_frames_whose_forms_it_does_not_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("framed.html");
+    std::fs::write(
+        &page,
+        "<input name=q><iframe src=\"https://forms.example/1\"></iframe><FRAME src=x><frameset>",
+    )
+    .unwrap();
+    let page = page.to_str().unwrap();
+    let stdout = text(&check_form(&["apollo-au", "--page", page]).stdout);
+    assert!(
+        stdout.contains("  q\nFrames in the saved page: 2; a form inside a frame is not read\n"),
+        "{stdout}"
+    );
+    let json = check_form(&["apollo-au", "--page", page, "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(json["page"]["frames"], 2);
+    std::fs::write(&page, "<input name=q>").unwrap();
+    let stdout = text(&check_form(&["apollo-au", "--page", page]).stdout);
+    assert!(!stdout.contains("Frames in the saved page"), "{stdout}");
 }
 
 #[test]
@@ -380,7 +403,7 @@ fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
 }
 
 #[test]
-fn check_form_refuses_a_page_saved_as_utf16() {
+fn check_form_refuses_a_page_saved_as_utf16_or_with_an_escape_byte() {
     let tmp = tempfile::tempdir().unwrap();
     let utf16 = |bom: &[u8]| {
         let mut bytes = bom.to_vec();
@@ -394,6 +417,8 @@ fn check_form_refuses_a_page_saved_as_utf16() {
     for (name, bytes) in [
         ("bom.html", utf16(&[0xFF, 0xFE])),
         ("plain.html", utf16(&[])),
+        // ISO-2022-JP drops `ESC ( B`, so a browser reads `type=password` here.
+        ("esc.html", b"<input type=pa\x1b(Bssword>".to_vec()),
     ] {
         let page = tmp.path().join(name);
         std::fs::write(&page, bytes).unwrap();

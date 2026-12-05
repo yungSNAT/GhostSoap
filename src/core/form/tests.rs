@@ -178,7 +178,7 @@ fn an_upload_after_an_abrupt_comment_still_counts() {
 
 /// Pages from reviews of this command, each built to make the reader miss an upload, an
 /// identity document or a password field.
-const CRAFTED: [(&str, bool); 17] = [
+const CRAFTED: [(&str, bool); 22] = [
     // (page, whether the sign is a password field rather than an identity document)
     ("<input type=\"&#102ile\">", false),
     ("<!-- x --!><input type=file><!-- -->", false),
@@ -212,23 +212,37 @@ const CRAFTED: [(&str, bool); 17] = [
     ("<div hidden><input type=password name=p></div>", true),
     ("<!-- --!><input type=password name=p>-->", true),
     ("<p hidden>Note</div><input type=password name=pw>", true),
+    // A quote inside an unquoted value, or after an `=` that is no value's, opens no value.
+    ("<input a=b=\"c d=\"e><f\" type=password>", true),
+    ("<input a=b=\"c d=\"e><f\" type=file>", false),
+    ("<input =\"a b=\"><c\" type=password>", true),
+    ("<input a==\"b c=\"><d\" type=file>", false),
+    (
+        "<iframe srcdoc=\"&lt;input type=password&gt;\"></iframe>",
+        true,
+    ),
 ];
 
 #[test]
 fn a_crafted_page_never_gets_the_all_clear() {
-    for (html, password) in CRAFTED {
-        let page = read(html);
-        let answer = if password {
-            page.account
-        } else {
-            page.identity_document
-        };
-        assert_ne!(answer, Answer::NoneFound, "{html}");
-    }
+    let missed: Vec<&str> = CRAFTED
+        .into_iter()
+        .filter(|&(html, password)| {
+            let page = read(html);
+            let answer = if password {
+                page.account
+            } else {
+                page.identity_document
+            };
+            answer == Answer::NoneFound
+        })
+        .map(|(html, _)| html)
+        .collect();
+    assert!(missed.is_empty(), "{missed:#?}");
 }
 
 /// Ways to write a sign of an upload (`false`) or a password field (`true`).
-const SIGNS: [(&str, bool); 20] = [
+const SIGNS: [(&str, bool); 21] = [
     ("<input type=file name=proof>", false),
     ("<INPUT TYPE=FILE NAME=proof>", false),
     ("<input\r\n type = \"file\"\tname=proof>", false),
@@ -242,6 +256,7 @@ const SIGNS: [(&str, bool); 20] = [
     ("<input title=\"<input\" type=file>", false),
     ("<input hidden disabled type=file>", false),
     ("<input type=file", false),
+    ("<input a=b='c d='e><f' type=file>", false),
     ("<label>Pass&shy;port <input name=a></label>", false),
     (
         "<input name=a aria-label=\"Tax&nbsp;file &#32; number\">",
