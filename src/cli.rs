@@ -17,6 +17,7 @@ use crate::core::check;
 use crate::core::checklist::{self, MarkKind};
 use crate::core::deadline::{self, Due};
 use crate::core::embedded;
+use crate::core::form;
 use crate::core::law::{self, Deadline};
 use crate::core::letters::{self, Letter, Request};
 use crate::core::named;
@@ -178,6 +179,9 @@ pub fn run(cli: Cli) -> ExitCode {
         Some(Command::Registry {
             command: RegistryCommand::List { kind, query, json },
         }) => list_register(kind, &query, json),
+        Some(Command::Registry {
+            command: RegistryCommand::CheckForm { target, page, json },
+        }) => check_form(&target, page.as_deref(), json),
         Some(Command::Demo(args)) => run_demo(&args),
         Some(Command::Audit(args)) => audit_command(&args),
         Some(Command::Completions { shell }) => {

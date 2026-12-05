@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `registry list` and `plan`: the register's entries and what a selection would send.
+//! `registry list`, `registry check-form` and `plan`: the register's entries, what their
+//! forms ask and what a selection would send.
 
 use super::*;
 
@@ -57,6 +58,193 @@ pub(super) fn list_register(kind: Option<Kind>, query: &str, json: bool) -> Resu
         println!("entry   {}: {}", entry.id, entry.name);
     }
     Ok(())
+}
+
+/// The most of a saved form page `registry check-form` reads.
+const MAX_PAGE: u64 = 5 * 1024 * 1024;
+/// Characters of a field's label `registry check-form` shows.
+const MAX_LABEL: usize = 60;
+
+/// A form's address and the levers the register says it carries.
+type FormLevers = (String, Vec<Lever>);
+
+pub(super) fn check_form(target: &str, page: Option<&Path>, json: bool) -> Result<(), String> {
+    let register = built_in_register()?;
+    let (entry, forms) = form_target(&register, target)?;
+    let page = page.map(read_page).transpose()?;
+    if json {
+        println!("{}", form_json(entry, &forms, page.as_ref()));
+        return Ok(());
+    }
+    match entry {
+        Some(entry) => println!("{}: {}", entry.id, entry.name),
+        None => println!("Not in the register, so no request is recorded for this form."),
+    }
+    if forms.is_empty() {
+        println!("The register has no web form for this business.");
+    }
+    for (url, levers) in &forms {
+        println!("Form: {url}");
+        if levers.is_empty() {
+            println!("  carries no request in the register");
+        }
+        for lever in levers {
+            let law = law::law(*lever);
+            println!("  {}: {} ({})", lever.name(), law.title, law.provision);
+        }
+    }
+    match &page {
+        None => println!(
+            "Save the form page from your browser and add --page <file> to list what it asks of you."
+        ),
+        Some(page) => print_form_page(page),
+    }
+    println!(
+        "HadesHelm sent nothing and read no profile. It reads fields by their words, so check \
+         the form itself before you fill it in."
+    );
+    Ok(())
+}
+
+/// The entry `target` names (an entry ID, or the address of one of its forms) and the
+/// forms to show. Refuses an address that is not http or https.
+fn form_target<'a>(
+    register: &'a Register,
+    target: &str,
+) -> Result<(Option<&'a Entry>, Vec<FormLevers>), String> {
+    let forms_of = |entry: &Entry| -> Vec<FormLevers> {
+        let channels = entry
+            .channels
+            .iter()
+            .filter(|c| c.kind == ChannelKind::WebForm);
+        channels
+            .map(|c| (c.address.clone(), c.levers.clone()))
+            .chain(
+                entry
+                    .manual_check
+                    .iter()
+                    .map(|m| (m.url.clone(), Vec::new())),
+            )
+            .collect()
+    };
+    if !target.contains(':') {
+        let entry = register.entries.get(target).ok_or_else(|| {
+            format!(
+                "no register entry `{target}`; `hadeshelm registry list --query <name>` finds one"
+            )
+        })?;
+        return Ok((Some(entry), forms_of(entry)));
+    }
+    let scheme = target
+        .split_once("://")
+        .map(|(s, _)| s.to_ascii_lowercase());
+    if !matches!(scheme.as_deref(), Some("http" | "https")) {
+        return Err(format!("`{target}` is not an http or https address"));
+    }
+    let mut forms = register
+        .entries
+        .values()
+        .flat_map(|entry| forms_of(entry).into_iter().map(move |form| (entry, form)))
+        .filter(|(_, (url, _))| url == target);
+    Ok(match forms.next() {
+        Some((entry, form)) => (Some(entry), vec![form]),
+        None => (None, vec![(target.to_owned(), Vec::new())]),
+    })
+}
+
+/// Read a saved form page, refusing one over [`MAX_PAGE`].
+fn read_page(path: &Path) -> Result<form::FormPage, String> {
+    use std::io::Read;
+    let cannot = |e: std::io::Error| format!("cannot read {}: {e}", path.display());
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .map_err(cannot)?
+        .take(MAX_PAGE + 1)
+        .read_to_end(&mut bytes)
+        .map_err(cannot)?;
+    if bytes.len() as u64 > MAX_PAGE {
+        return Err(format!(
+            "{} is over 5 MiB; save the form page as HTML only",
+            path.display()
+        ));
+    }
+    Ok(form::read(&String::from_utf8_lossy(&bytes)))
+}
+
+fn print_form_page(page: &form::FormPage) {
+    println!("Fields in the saved page: {}", page.fields.len());
+    for asked in &page.fields {
+        let field = &asked.field;
+        let label: String = field.label.chars().take(MAX_LABEL).collect();
+        let label = if label.is_empty() {
+            String::new()
+        } else {
+            format!(" '{label}'")
+        };
+        let required = if field.required { ", required" } else { "" };
+        let personal = asked
+            .personal
+            .map_or(String::new(), |p| format!(", asks for {}", named(p)));
+        println!("  {}{label}{required}{personal}", field.name);
+    }
+    if page.fields.is_empty() {
+        println!(
+            "  none found: a script may draw the form. Save the page again once the form shows."
+        );
+    }
+    let personal: Vec<String> = page.personal().into_iter().map(named).collect();
+    let listed = if personal.is_empty() {
+        "none found".to_owned()
+    } else {
+        personal.join(", ")
+    };
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    println!("Personal details asked for: {listed}");
+    println!("Needs an account: {}", yes(page.account));
+    println!(
+        "Needs an identity document: {}",
+        yes(page.identity_document)
+    );
+}
+
+fn form_json(entry: Option<&Entry>, forms: &[FormLevers], page: Option<&form::FormPage>) -> Value {
+    let forms: Vec<Value> = forms
+        .iter()
+        .map(|(url, levers)| {
+            let levers: Vec<Value> = levers
+                .iter()
+                .map(|l| json!({ "lever": l, "title": law::law(*l).title, "provision": law::law(*l).provision }))
+                .collect();
+            json!({ "url": url, "levers": levers })
+        })
+        .collect();
+    let page = page.map(|page| {
+        let fields: Vec<Value> = page
+            .fields
+            .iter()
+            .map(|a| {
+                json!({
+                    "name": a.field.name,
+                    "label": a.field.label.chars().take(MAX_LABEL).collect::<String>(),
+                    "element": a.field.element,
+                    "type": a.field.kind,
+                    "required": a.field.required,
+                    "personal": a.personal,
+                })
+            })
+            .collect();
+        json!({
+            "fields": fields,
+            "personal": page.personal(),
+            "account": page.account,
+            "identity_document": page.identity_document,
+        })
+    });
+    json!({
+        "entry": entry.map(|e| json!({ "id": e.id, "name": e.name })),
+        "forms": forms,
+        "page": page,
+    })
 }
 
 pub(super) fn show_plan(selection: &Selection, exclude: &[String]) -> Result<(), String> {

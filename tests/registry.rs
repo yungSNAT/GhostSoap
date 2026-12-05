@@ -180,3 +180,143 @@ fn empty_register_directory_is_rejected() {
     assert!(text(&out.stderr).contains("the register has no entry files"));
     assert!(text(&out.stdout).contains("errors: 1,"));
 }
+
+const SAVED_FORM: &str = "tests/fixtures/forms/opt-out.html";
+const EXPERIAN_FORM: &str = "https://www.experian.com.au/data-and-marketing/consumer-opt-out";
+
+/// `hadeshelm registry check-form` with `args`, in a data folder that holds nothing.
+fn check_form(args: &[&str]) -> Output {
+    let home = tempfile::tempdir().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
+        .args(["registry", "check-form"])
+        .args(args)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("HADESHELM_HOME", home.path())
+        .stdin(std::process::Stdio::null())
+        .output()
+        .expect("run hadeshelm");
+    // It reads no profile and writes nothing, not even a data folder.
+    assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
+    out
+}
+
+#[test]
+fn check_form_lists_what_a_saved_form_asks_for() {
+    let out = check_form(&["experian-marketing-au", "--page", SAVED_FORM]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    for line in [
+        &format!("Form: {EXPERIAN_FORM}"),
+        "  app7-no-marketing: Stop sending me direct marketing (APP 7.6(c), 7.7(a))",
+        "Fields in the saved page: 10",
+        "  input_1.3 'Given name', required, asks for name",
+        "  upload 'Upload a copy of your driver licence', asks for identity-document",
+        "  company_name 'Business name (if any)'",
+        "Personal details asked for: name, address, date-of-birth, identity-document, phone, email",
+        "Needs an account: yes",
+        "Needs an identity document: yes",
+        "HadesHelm sent nothing and read no profile.",
+    ] {
+        assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
+    }
+    // What a script would add, hidden fields and text that looks like a field are not fields.
+    for absent in [
+        "injected_by_script",
+        "csrf_token",
+        "not_a_field",
+        "templated",
+    ] {
+        assert!(!stdout.contains(absent), "{absent} listed");
+    }
+}
+
+#[test]
+fn check_form_finds_the_entry_by_its_form_address_and_prints_json() {
+    let out = check_form(&[EXPERIAN_FORM, "--page", SAVED_FORM, "--json"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(json["entry"]["id"], "experian-marketing-au");
+    assert_eq!(json["forms"].as_array().unwrap().len(), 1);
+    assert_eq!(json["forms"][0]["url"], EXPERIAN_FORM);
+    assert_eq!(json["forms"][0]["levers"][0]["lever"], "app7-no-marketing");
+    assert_eq!(
+        json["forms"][0]["levers"][0]["provision"],
+        "APP 7.6(c), 7.7(a)"
+    );
+    let page = &json["page"];
+    assert_eq!(page["account"], true);
+    assert_eq!(page["identity_document"], true);
+    assert_eq!(page["personal"][0], "name");
+    assert_eq!(page["fields"][4]["name"], "dob");
+    assert_eq!(page["fields"][4]["type"], "date");
+    assert_eq!(page["fields"][4]["personal"], "date-of-birth");
+    assert_eq!(page["fields"][6]["personal"], serde_json::Value::Null);
+}
+
+#[test]
+fn check_form_without_a_page_names_the_forms_and_their_levers() {
+    let out = check_form(&["apollo-au"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.starts_with("apollo-au: Apollo.io\nForm: https://www.apollo.io/privacy-policy/remove\n  carries no request in the register\n"));
+    assert!(stdout.contains("add --page <file> to list what it asks of you"));
+    let none = check_form(&["acceleon-au", "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&none.stdout).unwrap();
+    assert_eq!(json["forms"], serde_json::json!([]));
+    assert_eq!(json["page"], serde_json::Value::Null);
+    let stdout = text(&check_form(&["acceleon-au"]).stdout);
+    assert!(stdout.contains("The register has no web form for this business."));
+}
+
+#[test]
+fn check_form_reads_a_page_for_a_form_outside_the_register() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("app.html");
+    std::fs::write(&page, "<div id=app></div><script>draw()</script>").unwrap();
+    let page = page.to_str().unwrap();
+    let out = check_form(&["HTTPS://forms.example.com/remove", "--page", page]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    assert!(stdout.starts_with("Not in the register, so no request is recorded for this form.\nForm: HTTPS://forms.example.com/remove\n"));
+    assert!(
+        stdout.contains("Fields in the saved page: 0\n  none found: a script may draw the form.")
+    );
+    assert!(stdout.contains("Personal details asked for: none found\nNeeds an account: no\nNeeds an identity document: no\n"));
+    let json = check_form(&["http://forms.example.com/remove", "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    assert_eq!(json["entry"], serde_json::Value::Null);
+}
+
+#[test]
+fn check_form_refuses_other_schemes_unknown_entries_and_large_or_missing_pages() {
+    for target in [
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "ftp://example.com/form",
+    ] {
+        let out = check_form(&[target]);
+        assert_eq!(out.status.code(), Some(1), "{target}");
+        assert!(
+            text(&out.stderr).contains("is not an http or https address"),
+            "{target}"
+        );
+        assert!(out.stdout.is_empty());
+    }
+    let out = check_form(&["no-such-business"]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stderr).contains("no register entry `no-such-business`"));
+    let tmp = tempfile::tempdir().unwrap();
+    let missing = tmp.path().join("missing.html");
+    let out = check_form(&["apollo-au", "--page", missing.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stderr).contains("cannot read"));
+    let big = tmp.path().join("big.html");
+    std::fs::write(&big, vec![b' '; 5 * 1024 * 1024 + 1]).unwrap();
+    let out = check_form(&["apollo-au", "--page", big.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stderr).contains("is over 5 MiB"));
+    let limit = tmp.path().join("limit.html");
+    std::fs::write(&limit, vec![b' '; 5 * 1024 * 1024]).unwrap();
+    let out = check_form(&["apollo-au", "--page", limit.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+}

@@ -191,6 +191,7 @@ Since M2, a draft is one message per entry and channel: an opening (date, addres
 ```text
 hadeshelm init                       create the encrypted profile (M2)
 hadeshelm registry list [--kind <kind>] [--json]  list the packs and entries; --kind lists one kind's entries
+hadeshelm registry check-form <entry|url> [--page <file>] [--json]  an entry's forms and levers; --page lists what a saved form page asks
 hadeshelm plan --pack start-here     choose entities and levers; dry run by default (M2)
 hadeshelm scan [--open]              list or open people-search sites' own search pages
 hadeshelm draft [--format auto|eml|text] [--copy | --mailto]   write drafts or print them (M2/M3a)

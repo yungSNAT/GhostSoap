@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Page text normalisation for evidence hashes, as specified in `registry/README.md`.
+//! Page text normalisation for evidence hashes, as specified in `registry/README.md`, and
+//! the fields a form page serves. It reads markup as text: it runs no script and fetches
+//! nothing.
 
 /// Elements whose content is never page text.
 const SKIPPED: [&str; 6] = ["script", "style", "noscript", "template", "svg", "iframe"];
@@ -162,12 +164,38 @@ pub fn main_text(html: &str) -> String {
         .join(" ")
 }
 
-/// The `name` of each `input`, `textarea` and `select` element in an HTML page, in page
-/// order with repeats removed, ignoring comments and skipped elements: the fields a page
-/// serves without running a script.
+/// A field a user can fill in, as a page serves it. It never holds a value the page gives
+/// the field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Field {
+    pub name: String,
+    /// `input`, `textarea` or `select`.
+    pub element: String,
+    /// The `input` type in lowercase; empty for other elements or when absent.
+    pub kind: String,
+    /// The element has `required` or `aria-required="true"`.
+    pub required: bool,
+    pub id: String,
+    pub autocomplete: String,
+    /// The text of its `label`, else its `aria-label`, else its `placeholder`.
+    pub label: String,
+}
+
+/// The `name` of each field [`fields`] finds.
 pub fn field_names(html: &str) -> Vec<String> {
+    fields(html).into_iter().map(|field| field.name).collect()
+}
+
+/// Each `input`, `textarea` and `select` element in an HTML page that a user can fill in
+/// and that has a `name`, in page order with repeated names removed, ignoring comments and
+/// skipped elements: the fields a page serves without running a script.
+pub fn fields(html: &str) -> Vec<Field> {
     let lower = html.to_ascii_lowercase();
-    let mut names: Vec<String> = Vec::new();
+    let mut fields: Vec<Field> = Vec::new();
+    // Each closed `label`: its `for`, its text and the fields found inside it.
+    let mut labels: Vec<(Option<String>, String, std::ops::Range<usize>)> = Vec::new();
+    // The open `label`: its `for`, where its contents start and the fields found before it.
+    let mut label: Option<(Option<String>, usize, usize)> = None;
     // Whether each open `fieldset` is disabled.
     let mut fieldsets: Vec<bool> = Vec::new();
     let mut i = 0;
@@ -210,27 +238,62 @@ pub fn field_names(html: &str) -> Vec<String> {
                 fieldsets.push(attribute(source, "disabled").is_some());
             }
         }
-        if !tag.closing && ["input", "textarea", "select"].contains(&tag.name.as_str()) {
+        if tag.name == "label" {
+            if !tag.closing {
+                label = Some((attribute(source, "for"), tag.end, fields.len()));
+            } else if let Some((target, start, first)) = label.take() {
+                labels.push((target, main_text(&html[start..j]), first..fields.len()));
+            }
+        }
+        if !tag.closing && ["input", "textarea", "select"].contains(&element) {
             if tag.name == "textarea" {
                 // Its contents are text, even when they look like tags.
                 i = raw_text_end(&lower, tag.end, "textarea");
             }
-            let kind = attribute(source, "type").map(|kind| kind.to_ascii_lowercase());
-            let kind = kind.as_deref().unwrap_or("");
-            let readonly = attribute(source, "readonly").is_some()
-                && (tag.name == "textarea" || tag.name == "input" && !NOT_READONLY.contains(&kind));
-            let fillable = !hidden
-                && !fieldsets.contains(&true)
-                && attribute(source, "disabled").is_none()
-                && !readonly
-                && !NOT_FILLED.contains(&kind);
-            let name = attribute(source, "name").map(|v| decode_entities(&v));
-            if let Some(name) = name.filter(|n| fillable && !n.is_empty() && !names.contains(n)) {
-                names.push(name);
+            let field = control(source, element, !hidden && !fieldsets.contains(&true));
+            if let Some(field) = field.filter(|f| fields.iter().all(|seen| seen.name != f.name)) {
+                fields.push(field);
             }
         }
     }
-    names
+    for (target, text, inside) in labels.into_iter().filter(|(_, text, _)| !text.is_empty()) {
+        for (n, field) in fields.iter_mut().enumerate() {
+            if target
+                .as_ref()
+                .map_or(inside.contains(&n), |id| *id == field.id)
+            {
+                field.label.clone_from(&text);
+            }
+        }
+    }
+    fields
+}
+
+/// The field a start tag `source` of `element` serves, or `None` if a user cannot fill it
+/// in or it has no `name`. `shown` is false inside a hidden element or disabled fieldset.
+fn control(source: &str, element: &str, shown: bool) -> Option<Field> {
+    let text = |key: &str| attribute(source, key).map_or_else(String::new, |v| decode_entities(&v));
+    let kind = text("type").to_ascii_lowercase();
+    let readonly = attribute(source, "readonly").is_some()
+        && (element == "textarea" || element == "input" && !NOT_READONLY.contains(&kind.as_str()));
+    let fillable = shown
+        && attribute(source, "disabled").is_none()
+        && !readonly
+        && !NOT_FILLED.contains(&kind.as_str());
+    let name = text("name");
+    (fillable && !name.is_empty()).then(|| Field {
+        name,
+        element: element.to_owned(),
+        kind,
+        required: attribute(source, "required").is_some()
+            || text("aria-required").eq_ignore_ascii_case("true"),
+        id: text("id"),
+        autocomplete: text("autocomplete").to_ascii_lowercase(),
+        label: [text("aria-label"), text("placeholder")]
+            .into_iter()
+            .find(|t| !t.is_empty())
+            .unwrap_or_default(),
+    })
 }
 
 /// The value of attribute `wanted` (lowercase) in `tag`, the source of one start tag.

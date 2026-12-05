@@ -12,6 +12,8 @@ pub mod checklist;
 pub mod deadline;
 pub mod demo;
 pub mod embedded;
+pub mod form;
+pub mod html;
 pub mod law;
 pub mod letters;
 pub mod plan;

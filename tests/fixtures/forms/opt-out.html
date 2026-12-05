@@ -1,0 +1,33 @@
+<!-- saved from url=(0040)https://broker.example.com/privacy/opt-out -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Opt out - Example Broker</title>
+<script>
+  document.write('<input name="injected_by_script">');
+</script>
+</head>
+<body>
+<main>
+<h1>Opt out of marketing</h1>
+<form method="post" action="/privacy/opt-out/submit">
+  <input type="hidden" name="csrf_token" value="0000">
+  <label for="given">Given name</label>
+  <input id="given" name="input_1.3" required>
+  <label for="family">Family name</label>
+  <input id="family" name="input_1.6" aria-required="true">
+  <label>Email <input type="email" name="contact"></label>
+  <input type="tel" name="input_4" placeholder="Mobile number">
+  <input name="dob" type="date" required>
+  <input name="street_address" autocomplete="street-address">
+  <input name="company_name" placeholder="Business name (if any)">
+  <label for="proof">Upload a copy of your driver licence</label>
+  <input type="file" id="proof" name="upload">
+  <input type="password" name="account_password" required>
+  <textarea name="message"><input name="not_a_field"></textarea>
+  <template><input name="templated"></template>
+  <button type="submit">Submit</button>
+</form>
+</main>
+</body>
+</html>

@@ -22,6 +22,40 @@ fn lists_the_fields_a_page_serves() {
 }
 
 #[test]
+fn describes_each_field_without_its_value() {
+    let html = "<label for=\"g\">Given <b>name</b></label><input id=g name=first value=\"Kim\">\
+        <label>Email <input type=EMAIL name=email aria-required=TRUE></label>\
+        <input name=tel autocomplete=TEL placeholder=\"Phone\" aria-label=\"Mobile\" required>\
+        <label for=\"none\"></label><select name=state></select><label>Orphan</label>";
+    let found = fields(html);
+    let summary: Vec<(&str, &str, &str, bool, &str, &str)> = found
+        .iter()
+        .map(|f| {
+            let kind = f.kind.as_str();
+            (
+                f.name.as_str(),
+                f.element.as_str(),
+                kind,
+                f.required,
+                f.autocomplete.as_str(),
+                f.label.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            ("first", "input", "", false, "", "Given name"),
+            ("email", "input", "email", true, "", "Email"),
+            ("tel", "input", "", true, "tel", "Mobile"),
+            ("state", "select", "", false, "", ""),
+        ]
+    );
+    assert_eq!(found[0].id, "g");
+    assert!(!format!("{found:?}").contains("Kim"));
+}
+
+#[test]
 fn skips_controls_a_user_cannot_fill_in() {
     let html = "<input type=hidden name=email><input TYPE=\"Hidden\" name=a>\
         <input type=submit name=go><input type=reset name=r><input type=button name=b>\
