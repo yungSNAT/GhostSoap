@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use jiff::civil::Date;
 use serde::Serialize;
 
-use crate::core::audit::{self, AuditEntry, AuditSummary, MANIFEST_HEADERS};
+use crate::core::audit::{self, AuditEntry, AuditSummary, LEGACY_MANIFEST_HEADER, MANIFEST_HEADER};
 use crate::core::letters;
 use crate::core::register::Entry;
 use crate::core::sha256;
@@ -369,12 +369,14 @@ fn write_escalation_bundle_with(
     })
 }
 
-/// Split `hadeshelm-escalation-<TAG>-YYYY-MM-DD` (or `ghostsoap-escalation-…`, the name
-/// before the rename to HadesHelm) on its fixed 11-byte `-YYYY-MM-DD` suffix.
-fn split_escalation_dir_name(name: &str) -> Option<(&str, &str)> {
-    let rest = name
-        .strip_prefix("hadeshelm-escalation-")
-        .or_else(|| name.strip_prefix("ghostsoap-escalation-"))?;
+/// Match the default escalation directory name to the manifest header of its version.
+fn escalation_manifest_header(name: &str) -> Option<&'static str> {
+    let (rest, header) = [
+        ("hadeshelm-escalation-", MANIFEST_HEADER),
+        ("ghostsoap-escalation-", LEGACY_MANIFEST_HEADER),
+    ]
+    .into_iter()
+    .find_map(|(prefix, header)| name.strip_prefix(prefix).map(|rest| (rest, header)))?;
     if rest.len() <= 11 {
         return None;
     }
@@ -384,7 +386,7 @@ fn split_escalation_dir_name(name: &str) -> Option<(&str, &str)> {
     }
     let tag = &rest[..split_at];
     let date = &rest[split_at + 1..];
-    (letters::is_tag(tag) && Date::strptime("%Y-%m-%d", date).is_ok()).then_some((tag, date))
+    (letters::is_tag(tag) && Date::strptime("%Y-%m-%d", date).is_ok()).then_some(header)
 }
 
 /// Whether `path` is a default-named HadesHelm escalation bundle folder inside the data dir.
@@ -394,16 +396,14 @@ fn is_escalation_bundle_dir_with(
     read_manifest: &impl Fn(&Path) -> io::Result<Vec<u8>>,
 ) -> io::Result<bool> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    if split_escalation_dir_name(&name).is_none() {
+    let Some(header) = escalation_manifest_header(&name) else {
         return Ok(false);
-    }
+    };
     if !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir()) {
         return Ok(false);
     }
     match read_manifest(&path.join("manifest.sha256")) {
-        Ok(bytes) => Ok(MANIFEST_HEADERS
-            .iter()
-            .any(|header| bytes.starts_with(header.as_bytes()))),
+        Ok(bytes) => Ok(bytes.starts_with(header.as_bytes())),
         Err(e) if e.kind() == io::ErrorKind::Unsupported => Err(e),
         Err(_) => Ok(false),
     }

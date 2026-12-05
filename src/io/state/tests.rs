@@ -48,7 +48,10 @@ fn a_held_lock_stops_a_write() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
     let err = create(dir.path(), &State::new(profile()), secret("pass phrase")).unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm is writing"));
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     assert!(!state_path(dir.path()).exists());
 }
 
@@ -267,7 +270,10 @@ fn a_failed_migration_leaves_the_m2_file_as_it_was() {
 
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
     let err = update(dir.path(), m2(), add("HH-7K3QX")).unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm is writing"));
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     unchanged("a held lock");
     fs::remove_file(dir.path().join(LOCK_FILE)).unwrap();
 
@@ -427,7 +433,7 @@ fn update_without_a_state_says_to_run_init() {
 fn linux_falls_back_to_the_home_folder_without_xdg_data_home() {
     let vars = |name: &str| (name == "HOME").then(|| "home".into());
     assert_eq!(
-        data_dir_for("linux", vars, |_| false).unwrap(),
+        data_dir_for("linux", vars, missing).unwrap(),
         Path::new("home/.local/share/hadeshelm")
     );
 }
@@ -447,14 +453,14 @@ fn data_directory_uses_the_platform_and_explicit_override() {
         ("linux", "xdg", "hadeshelm"),
     ] {
         assert_eq!(
-            data_dir_for(os, vars, |_| false).unwrap(),
+            data_dir_for(os, vars, missing).unwrap(),
             Path::new(parent).join(rest)
         );
         assert_eq!(
             data_dir_for(
                 os,
                 |name| (name == "HADESHELM_HOME").then(|| "override".into()),
-                |_| false
+                |_| panic!("an explicit home bypasses detection")
             )
             .unwrap(),
             Path::new("override")
@@ -485,14 +491,17 @@ fn data_directory_still_finds_state_from_before_the_rename() {
             Path::new(parent).join(legacy),
         );
         // Only the GhostSoap folder exists: it is used.
-        assert_eq!(data_dir_for(os, vars, |p| p == legacy).unwrap(), legacy);
+        assert_eq!(
+            data_dir_for(os, vars, |p| if p == legacy { Ok(()) } else { missing(p) }).unwrap(),
+            legacy
+        );
         // Both exist: the HadesHelm folder wins.
-        assert_eq!(data_dir_for(os, vars, |_| true).unwrap(), current);
+        assert_eq!(data_dir_for(os, vars, |_| Ok(())).unwrap(), current);
     }
     // The old variable still works, and the new one wins over it.
     let old = |name: &str| (name == "GHOSTSOAP_HOME").then(|| "old".into());
     assert_eq!(
-        data_dir_for("linux", old, |_| false).unwrap(),
+        data_dir_for("linux", old, missing).unwrap(),
         Path::new("old")
     );
     let both = |name: &str| match name {
@@ -501,9 +510,27 @@ fn data_directory_still_finds_state_from_before_the_rename() {
         _ => None,
     };
     assert_eq!(
-        data_dir_for("linux", both, |_| false).unwrap(),
+        data_dir_for("linux", both, missing).unwrap(),
         Path::new("new")
     );
+}
+
+fn missing(_: &Path) -> io::Result<()> {
+    Err(io::ErrorKind::NotFound.into())
+}
+
+#[test]
+fn a_failed_platform_home_lookup_stops_instead_of_switching_vaults() {
+    let vars = |name: &str| (name == "XDG_DATA_HOME").then(|| "xdg".into());
+    let error = data_dir_for("linux", vars, |path| {
+        if path == Path::new("xdg/hadeshelm") {
+            Err(io::ErrorKind::PermissionDenied.into())
+        } else {
+            Ok(())
+        }
+    })
+    .unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
 }
 
 #[test]

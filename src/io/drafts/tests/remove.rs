@@ -75,7 +75,10 @@ fn a_held_lock_stops_remove() {
     let err = Redraft::default()
         .stage(&drafts, "a-HH-11111.eml")
         .unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm"), "{err}");
+    assert!(
+        err.to_string().contains("another HadesHelm or GhostSoap"),
+        "{err}"
+    );
     assert!(path.exists());
 }
 

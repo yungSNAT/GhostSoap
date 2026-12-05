@@ -172,12 +172,22 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
 /// written and synced under a new name of this update's own, then renamed over the old one;
 /// a copy left by an update that stopped part-way stays and `clean` reports it.
 fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
+    save_manifest_with(dir, records, sync_dir)
+}
+
+fn save_manifest_with(
+    dir: &Path,
+    records: &[Record],
+    mut sync: impl FnMut(&Path) -> io::Result<()>,
+) -> io::Result<()> {
     let path = dir.join(MANIFEST);
     let legacy = dir.join(LEGACY_MANIFEST);
     if records.is_empty() {
+        // Commit the draft removals before forgetting their receipts.
+        sync(dir)?;
         remove_if_present(&path)?;
         remove_legacy_manifest(&legacy)?;
-        return sync_dir(dir);
+        return sync(dir);
     }
     // A name of this update's own: a file already at it, whoever left it, is never touched.
     let nanos = SystemTime::now()
@@ -195,19 +205,23 @@ fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
     }
     replaced?;
-    // `read_manifest` read the legacy manifest's records, if any, into `records`.
-    remove_legacy_manifest(&legacy)?;
-    sync_dir(dir)
+    // Make the replacement durable before retiring the legacy receipts it now holds.
+    sync(dir)?;
+    if remove_legacy_manifest(&legacy)? {
+        sync(dir)?;
+    }
+    Ok(())
 }
 
 /// Remove the manifest GhostSoap wrote before the rename, once `MANIFEST` holds its records.
 /// Only a plain file is removed; anything else at that name is left for `read_manifest` to
 /// refuse.
-fn remove_legacy_manifest(legacy: &Path) -> io::Result<()> {
+fn remove_legacy_manifest(legacy: &Path) -> io::Result<bool> {
     if fs::symlink_metadata(legacy).is_ok_and(|meta| meta.is_file()) {
         remove_if_present(legacy)?;
+        return Ok(true);
     }
-    Ok(())
+    Ok(false)
 }
 
 /// A temporary file HadesHelm leaves only if it stops part-way: a draft's or the manifest's.

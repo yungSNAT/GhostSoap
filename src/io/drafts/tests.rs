@@ -362,7 +362,9 @@ fn the_ghostsoap_lock_stops_write_clean_and_redraft() {
     let lock = drafts.join(".ghostsoap-drafts.lock");
     fs::write(&lock, "").unwrap();
     let err = write(&drafts, "b-HH-22222.eml", "y").unwrap_err();
-    assert!(err.to_string().contains("another HadesHelm"), "{err}");
+    let message = err.to_string();
+    assert!(message.contains("another HadesHelm or GhostSoap"), "{err}");
+    assert!(message.contains("only when both programs are closed"));
     assert!(clean(&drafts, true).is_err());
     assert!(Redraft::default().stage(&drafts, "a-HH-11111.eml").is_err());
     assert!(drafts.join("a-HH-11111.eml").exists());
@@ -497,6 +499,24 @@ fn both_manifest_names_stop_draft_changes_without_losing_receipts() {
         assert_eq!(fs::read_to_string(drafts.join(name)).unwrap(), expected);
     }
     assert_eq!(fs::read_dir(&drafts).unwrap().count(), 4);
+}
+
+#[test]
+fn a_failed_first_directory_sync_keeps_the_legacy_receipt() {
+    let dir = tempfile::tempdir().unwrap();
+    let old = "example-au-GS-ABCDE.eml";
+    let digest = sha256(b"old letter");
+    let receipt = format!("{digest} {old}\n");
+    let legacy = dir.path().join(LEGACY_MANIFEST);
+    fs::write(&legacy, &receipt).unwrap();
+
+    let error = save_manifest_with(dir.path(), &[(digest, old.to_owned())], |folder| {
+        assert_eq!(fs::read_to_string(folder.join(MANIFEST)).unwrap(), receipt);
+        Err(io::Error::other("directory sync failed"))
+    })
+    .unwrap_err();
+    assert_eq!(error.to_string(), "directory sync failed");
+    assert_eq!(fs::read_to_string(&legacy).unwrap(), receipt);
 }
 
 #[test]

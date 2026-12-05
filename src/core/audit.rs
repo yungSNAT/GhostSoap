@@ -21,8 +21,8 @@ pub const GENESIS_HASH: &str = "000000000000000000000000000000000000000000000000
 
 /// How a HadesHelm SHA-256 manifest begins, before its date.
 pub const MANIFEST_HEADER: &str = "# HadesHelm SHA-256 manifest of ";
-/// How a manifest may begin: HadesHelm's header, then GhostSoap's from before the rename.
-pub const MANIFEST_HEADERS: [&str; 2] = [MANIFEST_HEADER, "# GhostSoap SHA-256 manifest of "];
+/// How a GhostSoap SHA-256 manifest begins, before its date.
+pub const LEGACY_MANIFEST_HEADER: &str = "# GhostSoap SHA-256 manifest of ";
 
 // Kept as GhostSoap named it before the rename to HadesHelm: every audit event's hash covers
 // this string, so changing it would break the chains already recorded.
