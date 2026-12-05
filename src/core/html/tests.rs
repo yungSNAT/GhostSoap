@@ -343,3 +343,10 @@ fn decodes_cloudflare_protected_emails() {
     );
     assert!(cloudflare_emails("<p>privacy@example.com.au</p>").is_empty());
 }
+
+#[test]
+fn a_select_ends_at_its_own_end_tag_not_one_in_a_comment() {
+    let html = "<label>State<select name=s><!-- </select> --><option>SECRET</option></select>\
+        </label>";
+    assert_eq!(fields(html)[0].label, "State");
+}

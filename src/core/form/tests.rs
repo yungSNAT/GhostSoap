@@ -153,3 +153,20 @@ fn a_repeated_name_hides_no_field_from_the_check() {
     );
     assert!(page.identity_document);
 }
+
+#[test]
+fn a_password_field_without_a_name_still_needs_an_account() {
+    assert!(read("<label>Password <input type=password required></label>").account);
+}
+
+#[test]
+fn an_upload_behind_a_long_reference_still_counts() {
+    assert!(read("<input type=\"&#0000000102;ile\">").identity_document);
+}
+
+#[test]
+fn an_upload_after_an_abrupt_comment_still_counts() {
+    for html in ["<!--><input type=file>", "<!---><input type=file>"] {
+        assert!(read(html).identity_document, "{html}");
+    }
+}
