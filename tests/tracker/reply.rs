@@ -6,6 +6,31 @@
 
 use super::*;
 
+fn assert_guide_status(home: &Path, tag: &str, guide: Date) {
+    let machine = done(&run(home, &["status", "--due", "--json"]));
+    let json: serde_json::Value = serde_json::from_str(&machine).unwrap();
+    assert_eq!(json["degraded"], false);
+    assert_eq!(json["counts"]["waiting"], 2);
+    assert_eq!(json["counts"]["done"], 1);
+    let rows = json["requests"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert!(rows.iter().all(|row| row["tag"] == tag
+        && row["entry"] == "cotality-au"
+        && row["due_kind"] == "oaic-guide"
+        && row["due_date"] == guide.to_string()));
+    for private in ["a list broker", "Lara", "croft-manor", "0400"] {
+        assert!(!machine.contains(private));
+    }
+}
+
+fn assert_statutory_status(home: &Path, law: Date) {
+    let data: serde_json::Value =
+        serde_json::from_str(&done(&run(home, &["status", "--due", "--json"]))).unwrap();
+    assert_eq!(data["requests"][0]["due_kind"], "statutory");
+    assert_eq!(data["requests"][0]["due_date"], law.to_string());
+    assert!(data["notice"].as_str().unwrap().contains("public holiday"));
+}
+
 #[test]
 fn reply_records_answers_lever_by_lever_and_status_lists_them() {
     let (_tmp, home, _drafts, tag, _file) = start_drafted();
@@ -47,6 +72,7 @@ fn reply_records_answers_lever_by_lever_and_status_lists_them() {
     assert_eq!(stdout, line("the latest answer is withdrawn"));
 
     let guide = today + 30.days();
+    assert_guide_status(&home, &tag, guide);
     let stdout = done(&run(&home, &["status"]));
     assert_eq!(
         stdout,
@@ -107,6 +133,7 @@ fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it()
         "{stdout}"
     );
     assert!(stdout.contains("(Acts Interpretation Act 1901 s 36(2))"));
+    assert_statutory_status(&home, law);
 
     let until = (today + 29.days()).to_string();
     let error = refused(&run(&home, &["reply", &tag, "--agreed-until", &until]));
@@ -137,6 +164,66 @@ fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it()
 }
 
 #[test]
+fn json_status_distinguishes_undated_requests_from_history() {
+    let (_tmp, home, _drafts, _tag, _file) = start_drafted();
+    let view = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&done(&run(&home, args))).unwrap()
+    };
+    let all = view(&["status", "--json"]);
+    assert!(
+        all["requests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["due_kind"] == "none" && row["due_date"].is_null())
+    );
+    let dated = view(&["status", "--due", "--json"]);
+    assert_eq!(dated["requests"], serde_json::json!([]));
+    assert_eq!(dated["counts"], all["counts"]);
+    assert!(dated["notice"].is_null());
+    state::update(&home, SecretString::from(PASSPHRASE.to_owned()), |s| {
+        for message in &mut s.messages {
+            message.superseded = true;
+        }
+        Ok(())
+    })
+    .unwrap();
+    let historical = view(&["status", "--json"]);
+    assert_eq!(historical["requests"], serde_json::json!([]));
+    assert_eq!(historical["degraded"], false);
+    assert!(historical["notice"].as_str().unwrap().contains("history"));
+}
+
+#[test]
+fn json_status_keeps_business_day_requests_visible_without_guessing_a_date() {
+    let (_tmp, home, _drafts, tag, _file) = start_drafted();
+    state::update(&home, SecretString::from(PASSPHRASE.to_owned()), |s| {
+        let request = &mut s.messages[0].requests[0];
+        request.lever = Lever::SpamUnsubscribe;
+        request.deadline = Deadline::BusinessDays(5);
+        Ok(())
+    })
+    .unwrap();
+    done(&run(&home, &["sent", &tag]));
+    let status = |args: &[&str]| -> serde_json::Value {
+        serde_json::from_str(&done(&run(&home, args))).unwrap()
+    };
+    let all = status(&["status", "--json"]);
+    let rows = all["requests"].as_array().unwrap();
+    let row = rows
+        .iter()
+        .find(|r| r["lever"] == "spam-unsubscribe")
+        .unwrap();
+    assert_eq!(row["due_kind"], "business-days");
+    assert!(row["due_date"].is_null());
+    let dated = status(&["status", "--due", "--json"]);
+    assert_eq!(dated["counts"], all["counts"]);
+    let dated_rows = dated["requests"].as_array().unwrap();
+    assert_eq!(dated_rows.len(), 2);
+    assert!(dated_rows.iter().all(|r| r["due_date"].is_string()));
+}
+
+#[test]
 fn a_status_that_cannot_read_the_state_is_degraded_not_empty() {
     let (_tmp, home, _drafts, _tag, _file) = start_drafted();
     let out = hadeshelm(
@@ -150,6 +237,17 @@ fn a_status_that_cannot_read_the_state_is_degraded_not_empty() {
     );
     let error = refused(&out);
     assert!(error.contains("error: the state could not be read, so this is not an all-clear"));
+    let out = hadeshelm(
+        &home,
+        &["status", "--json", "--passphrase-stdin"],
+        "wrong\n",
+    );
+    assert!(!out.status.success());
+    let degraded: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        degraded,
+        serde_json::json!({"degraded": true, "counts": null, "requests": null})
+    );
 }
 
 #[test]

@@ -102,12 +102,13 @@ fn report_draft_notes(drafted: &Drafted, raw_eml: bool) {
 
 pub(super) fn draft(
     selection: &Selection,
+    exclude: &[String],
     out: Option<PathBuf>,
     output: Output,
     passphrase_stdin: bool,
 ) -> Result<(), String> {
     let register = built_in_register()?;
-    let steps = plan::plan(&register, selection)?;
+    let steps = plan::plan_excluding(&register, selection, exclude)?;
     let dir = drafts_dir(out.as_deref())?;
     warn_about_out(&dir, out.is_some(), output);
     let raw_eml = output.is_raw_eml();

@@ -270,6 +270,79 @@ fn plan_json_lists_steps_with_their_levers() {
 }
 
 #[test]
+fn excluding_pack_members_keeps_the_remaining_steps_in_order() {
+    let full = json_of(&["plan", "--pack", "start-here", "--json"]);
+    let omitted = ["cotality-au", "thryv-au"];
+    let expected: Vec<_> = full["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|step| !omitted.contains(&step["entry"].as_str().unwrap()))
+        .collect();
+    assert!(expected.len() < full["steps"].as_array().unwrap().len());
+    let filtered = json_of(&[
+        "plan",
+        "--pack",
+        "start-here",
+        "--entry",
+        "cotality-au",
+        "--exclude-entry",
+        omitted[0],
+        "--exclude-entry",
+        omitted[1],
+        "--json",
+    ]);
+    assert_eq!(filtered["steps"], serde_json::json!(expected));
+    let text_out = hadeshelm(&[
+        "plan",
+        "--pack",
+        "start-here",
+        "--exclude-entry",
+        "cotality-au",
+    ]);
+    assert!(text_out.status.success());
+    assert!(!text(&text_out.stdout).contains("cotality-au"));
+}
+
+#[test]
+fn invalid_exclusions_stop_plans_and_drafts_before_writing() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (excluded, error) in [
+        ("misspelt-au", "not in the selection"),
+        ("cotality-au", "no entries remain"),
+    ] {
+        for command in ["plan", "draft"] {
+            let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
+                .env("HADESHELM_HOME", tmp.path().join("unused"))
+                .args([
+                    command,
+                    "--entry",
+                    "cotality-au",
+                    "--exclude-entry",
+                    excluded,
+                ])
+                .output()
+                .unwrap();
+            assert!(!out.status.success());
+            assert!(text(&out.stderr).contains(error), "{}", text(&out.stderr));
+            assert!(out.stdout.is_empty());
+        }
+    }
+    assert!(!tmp.path().join("unused").exists());
+    let guarded = hadeshelm(&[
+        "plan",
+        "--pack",
+        "credit",
+        "--exclude-entry",
+        "equifax-au",
+        "--lever",
+        "s20r-access",
+    ]);
+    assert!(!guarded.status.success());
+    assert!(text(&guarded.stderr).contains("one entity at a time"));
+}
+
+#[test]
 fn plan_json_never_echoes_detail_text() {
     let out = hadeshelm(&[
         "plan",
@@ -536,6 +609,51 @@ fn registry_list_kind_keeps_only_entries_of_that_kind() {
     let stdout = text(&out.stdout);
     assert!(!stdout.contains("pack    "));
     assert_eq!(stdout.lines().count(), want.len());
+}
+
+#[test]
+fn registry_query_finds_names_and_ids_in_text_and_json() {
+    for (query, want) in [
+        ("  cXiOm  ", "acxiom-au"),
+        ("xiom-au", "acxiom-au"),
+        ("Cordell", "cotality-au"),
+        ("Information Services and Solutions", "equifax-au"),
+    ] {
+        let rows = json_of(&["registry", "list", "--query", query, "--json"]);
+        let entries = rows["entries"].as_array().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["id"], want);
+        assert_eq!(rows["packs"], serde_json::json!([]));
+        let text_out = hadeshelm(&["registry", "list", "--query", query]);
+        assert!(text_out.status.success());
+        let stdout = text(&text_out.stdout);
+        assert_eq!(stdout.lines().count(), 1);
+        assert!(stdout.contains(want));
+    }
+}
+
+#[test]
+fn registry_query_composes_with_kind_and_handles_empty_results() {
+    let args = [
+        "registry",
+        "list",
+        "--query",
+        "acxiom",
+        "--kind",
+        "people-search",
+    ];
+    let out = hadeshelm(&args);
+    assert!(out.status.success());
+    assert!(out.stdout.is_empty());
+    assert!(text(&out.stderr).contains("No matching entries."));
+    assert_eq!(
+        json_of(&[&args[..], &["--json"]].concat()),
+        serde_json::json!({"entries": [], "packs": []})
+    );
+    assert_eq!(
+        json_of(&["registry", "list", "--query", "  ", "--json"]),
+        json_of(&["registry", "list", "--json"])
+    );
 }
 
 #[test]

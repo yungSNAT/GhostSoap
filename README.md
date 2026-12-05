@@ -54,12 +54,14 @@ letter  equifax-marketing-au  by email to customercomplaintsAU@equifax.com
 
 ```bash
 hadeshelm init                                   # your details, encrypted under a passphrase
+hadeshelm registry list --query equifax          # find a business by its name or legal entity
 hadeshelm plan --pack start-here                 # what would be sent, to whom and why
 hadeshelm draft --pack start-here                # write the letters to the drafts folder
 hadeshelm scan --open                            # open people-search sites' own pages in your browser
 hadeshelm sent HH-7K3QX                          # record a letter as sent, by the tag in its subject
 hadeshelm reply HH-7K3QX acknowledged            # record an answer
 hadeshelm status                                 # what to do next, overdue first, with dates
+hadeshelm status --due --json                    # dated requests and counts for the full tracker
 hadeshelm clean                                  # delete the drafts once sent
 hadeshelm demo                                   # zero-PII dry-run status, checklist and HTML preview
 hadeshelm audit --list                           # verify the SHA-256 hash-chained OAIC audit log
@@ -117,6 +119,8 @@ The deadline comes from the law table in [`src/core/law.rs`](src/core/law.rs), t
 | `escalated` | Recorded complaint; complain to the business first unless the OAIC considers complaining to it was not appropriate (s 40(1A); OAIC guide generally 30 days; ss 20R, 20T, 21T and 21V excepted under s 40(1B)); OAIC guidance advises generally trying a covered recognised EDR scheme (AFCA or TIO) first rather than an unconditional statutory precondition (s 41(1)(dc) and (dd)), then OAIC (which may decline complaints made over 12 months after awareness, s 41(1)(c)), or ACMA for spam | Run `hadeshelm export --escalation <TAG>` to build an OAIC bundle |
 
 Run `hadeshelm law --replies` (or `hadeshelm law --replies --json`) for the full reply guide with statutory citations, and `hadeshelm reply --help` for every status and reason.
+
+To leave a business out of a pack, add `--exclude-entry` with its ID to both your plan and your draft. For example, `hadeshelm plan --pack start-here --exclude-entry cotality-au` previews that pack without Cotality. You can repeat the option. Each exclusion applies to that run.
 
 ## With an AI agent
 

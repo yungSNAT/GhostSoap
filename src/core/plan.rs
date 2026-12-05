@@ -45,8 +45,25 @@ pub enum Step<'a> {
 
 /// Turn a selection into steps, in the order the entries were named.
 pub fn plan<'a>(register: &'a Register, selection: &Selection) -> Result<Vec<Step<'a>>, String> {
-    let entries = resolve(register, selection)?;
+    plan_excluding(register, selection, &[])
+}
+
+pub(crate) fn plan_excluding<'a>(
+    register: &'a Register,
+    selection: &Selection,
+    exclude: &[String],
+) -> Result<Vec<Step<'a>>, String> {
+    let mut entries = resolve(register, selection)?;
     let single = selection.packs.is_empty() && entries.len() == 1;
+    for id in exclude {
+        if !entries.iter().any(|entry| entry.id == *id) {
+            return Err(format!("cannot exclude `{id}`: it is not in the selection"));
+        }
+    }
+    entries.retain(|entry| !exclude.contains(&entry.id));
+    if !exclude.is_empty() && entries.is_empty() {
+        return Err("no entries remain in the selection".to_owned());
+    }
     // A lever named twice is asked for once, where it was first named.
     let mut levers: Vec<Lever> = Vec::new();
     for &lever in &selection.levers {

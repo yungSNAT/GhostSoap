@@ -115,6 +115,9 @@ pub enum Command {
         /// List only requests with a date, soonest first.
         #[arg(long)]
         due: bool,
+        /// Print action counts and request rows as JSON, without the profile or reply notes.
+        #[arg(long)]
+        json: bool,
         /// Read the passphrase from standard input instead of the terminal (for scripts).
         #[arg(long)]
         passphrase_stdin: bool,
@@ -344,6 +347,9 @@ pub struct SelectionArgs {
     /// One entity by id, such as `quantium-au`; repeat for more.
     #[arg(long)]
     pub(super) entry: Vec<String>,
+    /// Omit this entry ID from this run, including from every selected pack. Repeat for more.
+    #[arg(long)]
+    pub(super) exclude_entry: Vec<String>,
     /// A request to make instead of the default APP 7 requests; repeat for more. Access,
     /// correction and ban requests need a single --entry.
     #[arg(long, value_parser = parse_lever)]
@@ -428,6 +434,9 @@ pub enum RegistryCommand {
         /// List only entries of this kind, such as people-search, and no packs.
         #[arg(long, value_parser = parse_kind)]
         kind: Option<Kind>,
+        /// Find entries by part of their trading name, legal name or ID (case-insensitive).
+        #[arg(long, default_value = "", hide_default_value = true)]
+        query: String,
         /// Print JSON for scripts and AI agents.
         #[arg(long)]
         json: bool,
