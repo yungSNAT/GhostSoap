@@ -9,11 +9,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ghostsoap::core::check::{check, refusal};
-use ghostsoap::core::embedded;
-use ghostsoap::core::letters::{self, Letter, Request};
-use ghostsoap::core::profile::Profile;
-use ghostsoap::core::register::{self, Entry, Lever};
+use hadeshelm::core::check::{check, refusal};
+use hadeshelm::core::embedded;
+use hadeshelm::core::letters::{self, Letter, Request};
+use hadeshelm::core::profile::Profile;
+use hadeshelm::core::register::{self, Entry, Lever};
 
 /// An entry that accepts every lever by email and post, and asks only for name and email.
 const ENTRY: &str = r#"
@@ -72,7 +72,7 @@ fn compose(entry: &Entry, profile: &Profile, levers: &[Lever], channel: usize) -
         levers,
         detail,
         date: jiff::civil::date(2026, 10, 25),
-        tag: "GS-TEST1",
+        tag: "HH-TEST1",
     };
     letters::compose(entry, profile, &request).expect("compose")
 }
@@ -118,7 +118,7 @@ fn a_letter_is_dated_with_the_day_month_name_and_year() {
         levers: &[Lever::App12],
         detail: None,
         date: "2026-11-05".parse().unwrap(),
-        tag: "GS-TEST1",
+        tag: "HH-TEST1",
     };
     let letter = letters::compose(&entry, &profile(), &request).expect("compose");
     assert!(
@@ -151,7 +151,7 @@ fn combined_post_spam_and_small_business_letters_match_their_snapshots() {
         ),
     );
     let mut small = entry;
-    small.exemption_risk = ghostsoap::core::register::ExemptionRisk::SmallBusinessPossible;
+    small.exemption_risk = hadeshelm::core::register::ExemptionRisk::SmallBusinessPossible;
     snapshot(
         "small-business",
         &compose(&small, &profile(), &[Lever::App7NoMarketing], 0),

@@ -140,7 +140,7 @@ pub(super) fn draft(
         emit_note(
             raw_eml,
             format_args!(
-                "After you send a letter, record it: ghostsoap sent {}",
+                "After you send a letter, record it: hadeshelm sent {}",
                 tags.join(" ")
             ),
         );
@@ -182,7 +182,7 @@ pub(super) fn publish_with<'a>(
             _ if copy => e,
             _ => format!(
                 "{e}\nThe letters written before it are plaintext drafts. Once you no longer \
-                 need them, run `ghostsoap clean`."
+                 need them, run `hadeshelm clean`."
             ),
         })?;
     }
@@ -330,7 +330,7 @@ pub(super) fn compose_drafts<'a>(
     Ok(drafted)
 }
 
-/// Delete the draft file of each message `drafted` replaces. A file GhostSoap cannot confirm
+/// Delete the draft file of each message `drafted` replaces. A file HadesHelm cannot confirm
 /// it wrote stops the redraft, since it may hold the user's own changes.
 pub(super) fn stage_earlier_drafts(
     state: &State,
@@ -345,7 +345,7 @@ pub(super) fn stage_earlier_drafts(
         .collect();
     let changed = |tag: &str, file: &DraftFile| {
         format!(
-            "{} in {} has the name of the earlier draft under {tag}, and GhostSoap cannot \
+            "{} in {} has the name of the earlier draft under {tag}, and HadesHelm cannot \
          confirm it still holds the letter it wrote; move or delete it yourself, then draft again",
             file.name, file.folder
         )
@@ -383,7 +383,7 @@ pub(super) fn hand_over(dir: &Path, drafted: &Drafted, output: Output) -> Result
     write_draft(dir, entry, tag, letter, output).map_err(|e| {
         format!(
             "{e}; {tag} and the other letters of this run are recorded as unfinished, so `sent` \
-             refuses them until you draft them again. If GhostSoap cannot confirm a file it \
+             refuses them until you draft them again. If HadesHelm cannot confirm a file it \
              left, move that file yourself first"
         )
     })
@@ -409,7 +409,7 @@ pub(super) fn draft_destination(dir: &Path) -> Result<String, String> {
 
 pub(super) fn print_clean_reminder() {
     println!(
-        "Drafts are plaintext. After sending them from your own mailbox, run `ghostsoap clean`."
+        "Drafts are plaintext. After sending them from your own mailbox, run `hadeshelm clean`."
     );
 }
 
@@ -422,13 +422,13 @@ pub(super) fn warn_about_out(dir: &Path, named: bool, output: Output) {
     }
 }
 
-/// On Windows the drafts folder keeps the access list it inherits, which GhostSoap does not
+/// On Windows the drafts folder keeps the access list it inherits, which HadesHelm does not
 /// check; say so when the user names the folder (`named`).
 pub(super) fn warn_unchecked_out(named: bool, windows: bool, mut output: impl std::io::Write) {
     if windows && named {
         writeln!(
             output,
-            "note: on Windows GhostSoap does not check who else can open the --out folder; \
+            "note: on Windows HadesHelm does not check who else can open the --out folder; \
              choose one only you can open"
         )
         .expect("write the drafts folder warning");

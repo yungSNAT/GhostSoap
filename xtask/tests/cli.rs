@@ -35,7 +35,7 @@ impl Fixture {
         self.write(
             "Cargo.toml",
             &format!(
-                "[package]\nname = \"ghostsoap\"\nversion = \"0.1.0\"\n\
+                "[package]\nname = \"hadeshelm\"\nversion = \"0.1.0\"\n\
                  edition = \"2024\"\n[workspace]\n[lib]\npath = \"fixture.rs\"\n\
                  [dependencies]\n{dependencies}"
             ),
@@ -111,7 +111,7 @@ fn no_network_checks_dependencies_nested_rust_sources_and_the_build_script() {
     let flagged = fixture.check(env!("CARGO"));
     assert_eq!(flagged.status.code(), Some(1), "{flagged:?}");
     let stdout = String::from_utf8_lossy(&flagged.stdout);
-    assert!(stdout.contains("network crate in ghostsoap's dependencies: ureq"));
+    assert!(stdout.contains("network crate in hadeshelm's dependencies: ureq"));
     assert!(stdout.contains("standard library networking at src/nested/plain.rs:2"));
     assert!(stdout.contains("standard library networking at build.rs:1"));
 }

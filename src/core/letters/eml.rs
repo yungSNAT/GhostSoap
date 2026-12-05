@@ -34,7 +34,7 @@ pub(crate) fn sanitise_address(value: &str) -> String {
         .to_owned()
 }
 
-/// Sanitise unstructured header text (`Subject`, `X-GhostSoap-Destination`): replace line
+/// Sanitise unstructured header text (`Subject`, `X-HadesHelm-Destination`): replace line
 /// breaks with spaces, drop all other control characters and collapse runs of spaces.
 pub(crate) fn sanitise_header_text(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
@@ -122,7 +122,7 @@ fn encode_rfc2047_words(name: &str, clean: &str) -> String {
     words.join("\r\n ")
 }
 
-/// Format an unstructured header value (`Subject` or `X-GhostSoap-Destination`) as pure
+/// Format an unstructured header value (`Subject` or `X-HadesHelm-Destination`) as pure
 /// US-ASCII folded to `<= 76` chars per line, using RFC 2047 words when needed.
 pub(crate) fn format_header_value(name: &str, value: &str) -> String {
     let clean = sanitise_header_text(value);
@@ -202,11 +202,11 @@ pub fn eml(letter: &Letter) -> String {
              Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: {encoding}\r\n\r\n{body}\r\n"
         )
     } else {
-        let dest = format_header_value("X-GhostSoap-Destination", &letter.to);
+        let dest = format_header_value("X-HadesHelm-Destination", &letter.to);
         let channel = letter.kind.label();
         format!(
-            "Subject: {subject}\r\nX-Unsent: 1\r\nX-GhostSoap-Channel: {channel}\r\n\
-             X-GhostSoap-Destination: {dest}\r\nMIME-Version: 1.0\r\n\
+            "Subject: {subject}\r\nX-Unsent: 1\r\nX-HadesHelm-Channel: {channel}\r\n\
+             X-HadesHelm-Destination: {dest}\r\nMIME-Version: 1.0\r\n\
              Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: {encoding}\r\n\r\n{body}\r\n"
         )
     }
@@ -293,7 +293,7 @@ mod tests {
         let long_body = format!("{} = trailing \nshort", "x".repeat(1000));
         let qp_draft = eml(&email_letter(
             "privacy@example.com",
-            "Req [GS-TEST1]",
+            "Req [HH-TEST1]",
             &long_body,
         ));
         let (qp_headers, qp_body) = qp_draft.split_once("\r\n\r\n").unwrap();
@@ -310,14 +310,14 @@ mod tests {
         let letter = Letter {
             kind: ChannelKind::WebForm,
             to: "https://example.com/privacy\r\nBcc: evil@example.com".to_owned(),
-            subject: "Privacy Act request = ?_ \u{2014} [GS-TEST1]".to_owned(),
+            subject: "Privacy Act request = ?_ \u{2014} [HH-TEST1]".to_owned(),
             body: "Hello".to_owned(),
         };
         let draft = eml(&letter);
         let (headers, _) = draft.split_once("\r\n\r\n").expect("header separator");
         assert!(!headers.contains("To:"));
         assert!(headers.contains("X-Unsent: 1\r\n"));
-        assert!(headers.contains("X-GhostSoap-Channel: web form\r\n"));
+        assert!(headers.contains("X-HadesHelm-Channel: web form\r\n"));
         assert!(headers.contains("=3D") && headers.contains("=3F") && headers.contains("=5F"));
         for line in headers.split("\r\n") {
             assert!(line.len() <= MAX_HEADER_LINE, "line > 76: {line:?}");

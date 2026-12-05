@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Terminal text and self-contained HTML renderers for `ghostsoap demo`.
+//! Terminal text and self-contained HTML renderers for `hadeshelm demo`.
 
 use crate::core::checklist::{self, Progress};
 use crate::core::deadline::Due;
@@ -83,7 +83,7 @@ fn append_checklist_text(out: &mut String, snapshot: &DemoSnapshot) {
 /// Render the synthetic demo snapshot as plain terminal text.
 pub fn render_text(snapshot: &DemoSnapshot) -> String {
     let mut out = format!(
-        "GhostSoap demo (synthetic dry run on {}; uses example.com fixtures only and never \
+        "HadesHelm demo (synthetic dry run on {}; uses example.com fixtures only and never \
          touches your vault)\n\n== Status ==\n",
         snapshot.date
     );
@@ -157,14 +157,14 @@ fn html_rows(snapshot: &DemoSnapshot) -> (String, String, String) {
 }
 
 /// Render the synthetic demo snapshot as a self-contained, zero-JS HTML preview using
-/// GhostSoap's house palette.
+/// HadesHelm's house palette.
 pub fn render_html(snapshot: &DemoSnapshot) -> String {
     let (status_rows, checklist_rows, audit_rows) = html_rows(snapshot);
     format!(
         "<!DOCTYPE html>\n<html lang=\"en-AU\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n\
-         <title>GhostSoap Demo Preview</title>\n<style>{DEMO_CSS}</style>\n</head>\n<body>\n\
-         <main>\n<h1>GhostSoap Dry-Run Demo</h1>\n\
+         <title>HadesHelm Demo Preview</title>\n<style>{DEMO_CSS}</style>\n</head>\n<body>\n\
+         <main>\n<h1>HadesHelm Dry-Run Demo</h1>\n\
          <p class=\"banner\">Synthetic preview on {} using example.com fixtures only. \
          Zero personal data; your vault was not touched.</p>\n\
          <h2>Request Status</h2>\n\
@@ -211,7 +211,7 @@ mod tests {
         assert!(html.starts_with("<!DOCTYPE html>"));
         assert!(html.contains("#ffd32a"));
         assert!(html.contains("Tamper-Evident OAIC Audit Chain"));
-        assert!(html.contains("GS-DM001"));
+        assert!(html.contains("HH-DM001"));
         assert!(!html.contains("<script"));
     }
 

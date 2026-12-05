@@ -49,7 +49,7 @@ pub enum Priority {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Quality {
-    /// A GhostSoap request got a reply.
+    /// A HadesHelm request got a reply.
     Tested,
     /// The contact was checked against the entity's own pages, by a person or an AI agent,
     /// with the evidence recorded in `docs/provenance.md`.
@@ -203,7 +203,7 @@ pub struct Channel {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ManualCheck {
-    /// The entity's own search or opt-out page; GhostSoap only opens it.
+    /// The entity's own search or opt-out page; HadesHelm only opens it.
     pub url: String,
 }
 

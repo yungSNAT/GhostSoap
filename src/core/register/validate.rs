@@ -136,7 +136,7 @@ pub(super) fn check_levers(entry: &Entry, errors: &mut Vec<String>) {
     if entry.is_overseas() {
         if !no_levers {
             errors
-                .push("an overseas entry has no levers: GhostSoap drafts it no letter".to_owned());
+                .push("an overseas entry has no levers: HadesHelm drafts it no letter".to_owned());
         }
         if entry.manual_check.is_none() {
             errors.push("an overseas entry needs a manual_check page".to_owned());

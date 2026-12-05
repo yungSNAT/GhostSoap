@@ -10,17 +10,17 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// Run with the data folder settings removed, or with `GHOSTSOAP_HOME` set to `home`, and
+/// Run with the data folder settings removed, or with `HADESHELM_HOME` set to `home`, and
 /// `input` on standard input.
 fn in_data_folder(home: Option<&std::path::Path>, args: &[&str], input: &str) -> Output {
     use std::io::Write;
-    let mut command = Command::new(env!("CARGO_BIN_EXE_ghostsoap"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_hadeshelm"));
     command.args(args);
-    for name in ["GHOSTSOAP_HOME", "LOCALAPPDATA", "HOME", "XDG_DATA_HOME"] {
+    for name in ["HADESHELM_HOME", "LOCALAPPDATA", "HOME", "XDG_DATA_HOME"] {
         command.env_remove(name);
     }
     if let Some(home) = home {
-        command.env("GHOSTSOAP_HOME", home);
+        command.env("HADESHELM_HOME", home);
     }
     let mut child = command
         .stdin(std::process::Stdio::piped())
@@ -47,7 +47,7 @@ fn every_command_that_keeps_data_says_how_to_name_a_data_folder() {
         let out = in_data_folder(None, args, "");
         assert_eq!(out.status.code(), Some(1), "{args:?}");
         assert!(
-            text(&out.stderr).contains("cannot find a data directory; set GHOSTSOAP_HOME"),
+            text(&out.stderr).contains("cannot find a data directory; set HADESHELM_HOME"),
             "{args:?}: {}",
             text(&out.stderr)
         );

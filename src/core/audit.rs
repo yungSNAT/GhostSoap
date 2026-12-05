@@ -19,9 +19,13 @@ use crate::core::tracker::{Message, Reason, Status, Withdrawn};
 /// Genesis digest for the first entry in an audit chain (64 zero hex digits).
 pub const GENESIS_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
-/// How a GhostSoap SHA-256 manifest begins, before its date.
-pub const MANIFEST_HEADER: &str = "# GhostSoap SHA-256 manifest of ";
+/// How a HadesHelm SHA-256 manifest begins, before its date.
+pub const MANIFEST_HEADER: &str = "# HadesHelm SHA-256 manifest of ";
+/// How a manifest may begin: HadesHelm's header, then GhostSoap's from before the rename.
+pub const MANIFEST_HEADERS: [&str; 2] = [MANIFEST_HEADER, "# GhostSoap SHA-256 manifest of "];
 
+// Kept as GhostSoap named it before the rename to HadesHelm: every audit event's hash covers
+// this string, so changing it would break the chains already recorded.
 const AUDIT_DOMAIN: &str = "ghostsoap-audit-v1";
 
 /// The kind of tracker event recorded in the hash chain.
@@ -58,7 +62,7 @@ pub struct AuditSummary {
     pub head_hash: String,
 }
 
-/// One file entry inside a GhostSoap SHA-256 manifest.
+/// One file entry inside a HadesHelm SHA-256 manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestEntry {
     pub sha256: String,
@@ -243,7 +247,7 @@ pub fn withdrawal_detail(of: Withdrawn, levers: &[Lever], note: Option<&str>) ->
     parts.join(";")
 }
 
-/// Format a GhostSoap SHA-256 manifest file covering `files` (`(filename, sha256)` pairs).
+/// Format a HadesHelm SHA-256 manifest file covering `files` (`(filename, sha256)` pairs).
 pub fn format_manifest(date: &str, summary: &AuditSummary, files: &[(&str, &str)]) -> String {
     let mut out = format!(
         "{MANIFEST_HEADER}{date} (audit-events={}, escalations={}, chain-head={})\n",
@@ -265,7 +269,7 @@ pub fn is_safe_filename(name: &str) -> bool {
             .any(|c| matches!(c, '/' | '\\' | ':') || c.is_control())
 }
 
-/// Parse a GhostSoap SHA-256 manifest, rejecting malformed lines and path traversal.
+/// Parse a HadesHelm SHA-256 manifest, rejecting malformed lines and path traversal.
 pub fn parse_manifest(text: &str) -> Result<Vec<ManifestEntry>, String> {
     let mut entries = Vec::new();
     for (index, raw) in text.lines().enumerate() {
@@ -415,7 +419,7 @@ pub fn escalation_notices(message: &Message) -> Vec<String> {
     }
     if message.sent().is_none() {
         notices.push(format!(
-            "letter is not recorded as sent; record sending with `ghostsoap sent {}` before \
+            "letter is not recorded as sent; record sending with `hadeshelm sent {}` before \
              escalating",
             message.tag
         ));
@@ -476,7 +480,7 @@ pub fn format_escalation_summary(
     summary: &AuditSummary,
     today: Date,
 ) -> String {
-    let mut out = format!("GhostSoap OAIC escalation summary ({today})\n");
+    let mut out = format!("HadesHelm OAIC escalation summary ({today})\n");
     append_escalation_header(&mut out, message, entry);
     out.push_str("\nRequests:\n");
     let is_sent = message.sent().is_some();

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Synthetic, zero-PII dry-run fixtures and previews for `ghostsoap demo`. No I/O.
+//! Synthetic, zero-PII dry-run fixtures and previews for `hadeshelm demo`. No I/O.
 
 use jiff::civil::{Date, date};
 
@@ -100,7 +100,7 @@ fn status_event(on: Date, status: Status, reason: Option<Reason>) -> Event {
 
 fn demo_escalated_message() -> Message {
     let mut msg = demo_message(
-        "GS-DM002",
+        "HH-DM002",
         "list-beta-example",
         "privacy@list-beta.example.com",
         date(2026, 10, 18),
@@ -120,7 +120,7 @@ fn demo_escalated_message() -> Message {
 
 fn demo_done_message() -> Message {
     let mut msg = demo_message(
-        "GS-DM004",
+        "HH-DM004",
         "retail-delta-example",
         "privacy@retail-delta.example.com",
         date(2026, 11, 1),
@@ -136,7 +136,7 @@ fn demo_done_message() -> Message {
 fn demo_messages() -> Vec<Message> {
     vec![
         demo_message(
-            "GS-DM001",
+            "HH-DM001",
             "broker-alpha-example",
             "privacy@broker-alpha.example.com",
             date(2026, 10, 14),
@@ -145,7 +145,7 @@ fn demo_messages() -> Vec<Message> {
         ),
         demo_escalated_message(),
         demo_message(
-            "GS-DM003",
+            "HH-DM003",
             "credit-gamma-example",
             "privacy@credit-gamma.example.com",
             date(2026, 11, 14),
@@ -154,7 +154,7 @@ fn demo_messages() -> Vec<Message> {
         ),
         demo_done_message(),
         demo_message(
-            "GS-DM005",
+            "HH-DM005",
             "broker-alpha-example",
             "privacy@broker-alpha.example.com",
             DEMO_DATE,
@@ -183,7 +183,7 @@ fn demo_audit() -> Vec<AuditEntry> {
     audit::append(
         &mut chain,
         date(2026, 10, 15),
-        "GS-DM001",
+        "HH-DM001",
         "broker-alpha-example",
         AuditKind::Sent,
         d1,
@@ -192,7 +192,7 @@ fn demo_audit() -> Vec<AuditEntry> {
     audit::append(
         &mut chain,
         date(2026, 10, 18),
-        "GS-DM002",
+        "HH-DM002",
         "list-beta-example",
         AuditKind::Sent,
         d2,
@@ -200,7 +200,7 @@ fn demo_audit() -> Vec<AuditEntry> {
     push_reply_audit(
         &mut chain,
         date(2026, 11, 2),
-        "GS-DM002",
+        "HH-DM002",
         "list-beta-example",
         AuditKind::Reply,
         Status::RefusedWithReasons,
@@ -209,7 +209,7 @@ fn demo_audit() -> Vec<AuditEntry> {
     push_reply_audit(
         &mut chain,
         date(2026, 11, 20),
-        "GS-DM002",
+        "HH-DM002",
         "list-beta-example",
         AuditKind::Escalation,
         Status::Escalated,
@@ -218,7 +218,7 @@ fn demo_audit() -> Vec<AuditEntry> {
     push_reply_audit(
         &mut chain,
         date(2026, 11, 8),
-        "GS-DM004",
+        "HH-DM004",
         "retail-delta-example",
         AuditKind::Reply,
         Status::Suppressed,
@@ -251,7 +251,7 @@ fn sample_eml() -> String {
     let letter = Letter {
         kind: ChannelKind::Email,
         to: "privacy@broker-alpha.example.com".to_owned(),
-        subject: "Privacy Act request [GS-DM005]".to_owned(),
+        subject: "Privacy Act request [HH-DM005]".to_owned(),
         body: "24 November 2026\n\n\
                To: Privacy Officer, Broker Alpha Pty Ltd (example.com fixture)\n\n\
                Under Australian Privacy Principle 7.6(d) of the Privacy Act 1988 (Cth),\n\
@@ -260,7 +260,7 @@ fn sample_eml() -> String {
                Details to locate my record:\n\
                Name: Alex Example\n\
                Email: alex@example.com\n\n\
-               Reference: [GS-DM005]"
+               Reference: [HH-DM005]"
             .to_owned(),
     };
     letters::eml(&letter)

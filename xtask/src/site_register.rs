@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! `site/register.html`, the searchable register page on the project site, generated from the
-//! register built into `ghostsoap`. It holds no personal data: only each entry's public fields.
+//! register built into `hadeshelm`. It holds no personal data: only each entry's public fields.
 //! A test fails when the page is out of date; `UPDATE_SITE_REGISTER=1 cargo test -p xtask`
 //! rewrites it.
 
-use ghostsoap::core::register::{Entry, Register};
+use hadeshelm::core::register::{Entry, Register};
 
 /// The serialised name of a register value, such as `people-search` or `medium`.
 fn named(value: serde_json::Result<serde_json::Value>) -> String {
@@ -34,7 +34,7 @@ fn escape(text: &str) -> String {
 }
 
 /// How a user reaches the entry: the channels its letters can go by, its own form, or why
-/// GhostSoap no longer writes to it.
+/// HadesHelm no longer writes to it.
 fn route(entry: &Entry) -> String {
     if let Some(obsolete) = &entry.obsolete {
         return obsolete.skip_reason();
@@ -87,19 +87,19 @@ fn page(register: &Register) -> String {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-<title>GhostSoap register: {count} Australian businesses that hold personal information</title>
-<meta name="description" content="Search GhostSoap's public register of {count} Australian businesses that hold personal information, with how to reach each one and the date it was last checked.">
+<title>HadesHelm register: {count} Australian businesses that hold personal information</title>
+<meta name="description" content="Search HadesHelm's public register of {count} Australian businesses that hold personal information, with how to reach each one and the date it was last checked.">
 <link rel="stylesheet" href="style.css">
 <script src="register.js" defer></script>
 </head>
 <body>
 <header>
-  <p><a href="./">GhostSoap home</a></p>
+  <p><a href="./">HadesHelm home</a></p>
 </header>
 
 <main>
   <h1>The register</h1>
-  <p>GhostSoap drafts its letters from this register of <strong id="register-count">{count}</strong> businesses that hold personal information about people in Australia. Each name links to the business's own page the entry was checked against, and 'Checked' is the date of that check. The register is public domain (CC0-1.0), is built into GhostSoap so it works offline, and is generated here from <a href="https://github.com/yungSNAT/GhostSoap/tree/main/registry/au">its source files</a>.</p>
+  <p>HadesHelm drafts its letters from this register of <strong id="register-count">{count}</strong> businesses that hold personal information about people in Australia. Each name links to the business's own page the entry was checked against, and 'Checked' is the date of that check. The register is public domain (CC0-1.0), is built into HadesHelm so it works offline, and is generated here from <a href="https://github.com/yungSNAT/HadesHelm/tree/main/registry/au">its source files</a>.</p>
 
   <div class="search" hidden>
     <label for="register-search">Search the register</label>
@@ -121,7 +121,7 @@ fn page(register: &Register) -> String {
 </main>
 
 <footer>
-  <p>Register data is <a href="https://github.com/yungSNAT/GhostSoap/blob/main/LICENSE-DATA">CC0-1.0</a>. GhostSoap provides information and templates, not legal advice.</p>
+  <p>Register data is <a href="https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE-DATA">CC0-1.0</a>. HadesHelm provides information and templates, not legal advice.</p>
 </footer>
 </body>
 </html>
@@ -132,8 +132,8 @@ fn page(register: &Register) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ghostsoap::core::embedded;
-    use ghostsoap::core::register::{RegisterFiles, SourceFile, parse_register};
+    use hadeshelm::core::embedded;
+    use hadeshelm::core::register::{RegisterFiles, SourceFile, parse_register};
     use std::path::Path;
 
     fn check_page(path: &Path, update: bool) {

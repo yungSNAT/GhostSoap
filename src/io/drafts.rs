@@ -4,13 +4,13 @@
 
 //! The drafts folder: plaintext letters waiting to be sent (plan section 5).
 //!
-//! Each folder has a manifest, `.ghostsoap-drafts`, holding the latest record for each name.
+//! Each folder has a manifest, `.hadeshelm-drafts`, holding the latest record for each name.
 //! `<sha256> <name>` is saved before the complete draft is linked into place. Older
 //! `pending <name>` records remain readable. The manifest is only ever replaced whole, by renaming
 //! a complete new copy over it, so an interrupted update leaves the previous one and a link at
 //! its name is replaced rather than written through. `clean` deletes only committed drafts that
 //! still hold those bytes; a file put at a draft's name with exactly those bytes counts as that
-//! draft. A lock file serialises `write` and `clean` between GhostSoap processes; other
+//! draft. A lock file serialises `write` and `clean` between HadesHelm processes; other
 //! programs changing the folder at the same moment are outside this guarantee.
 
 use std::collections::BTreeMap;
@@ -21,8 +21,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::io::state::{Lock, create_private_dir};
 
-const MANIFEST: &str = ".ghostsoap-drafts";
-const LOCK: &str = ".ghostsoap-drafts.lock";
+const MANIFEST: &str = ".hadeshelm-drafts";
+/// The manifest's name before the rename to HadesHelm: read when `MANIFEST` is missing, and
+/// removed once its records are saved under `MANIFEST`.
+const LEGACY_MANIFEST: &str = ".ghostsoap-drafts";
+const LOCK: &str = ".hadeshelm-drafts.lock";
 const PENDING: &str = "pending";
 
 /// What `clean` did.
@@ -30,7 +33,7 @@ const PENDING: &str = "pending";
 pub struct Cleaned {
     /// Drafts deleted.
     pub deleted: usize,
-    /// Committed names whose file no longer holds what GhostSoap wrote, left alone.
+    /// Committed names whose file no longer holds what HadesHelm wrote, left alone.
     pub kept: Vec<String>,
     /// Names whose write never committed but whose file exists, left alone.
     pub unconfirmed: Vec<String>,
@@ -130,7 +133,10 @@ fn add_record(dir: &Path, first: &str, name: &str) -> io::Result<()> {
 /// The manifest's records, the last for each name winning; none if it is missing. Refuses a
 /// symbolic link or anything but a plain file at its name.
 fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
-    let path = dir.join(MANIFEST);
+    let mut path = dir.join(MANIFEST);
+    if fs::symlink_metadata(&path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
+        path = dir.join(LEGACY_MANIFEST);
+    }
     match fs::symlink_metadata(&path) {
         Ok(meta) if !meta.is_file() => {
             return Err(io::Error::new(
@@ -158,8 +164,10 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
 /// a copy left by an update that stopped part-way stays and `clean` reports it.
 fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
     let path = dir.join(MANIFEST);
+    let legacy = dir.join(LEGACY_MANIFEST);
     if records.is_empty() {
         remove_if_present(&path)?;
+        remove_legacy_manifest(&legacy)?;
         return sync_dir(dir);
     }
     // A name of this update's own: a file already at it, whoever left it, is never touched.
@@ -178,18 +186,34 @@ fn save_manifest(dir: &Path, records: &[Record]) -> io::Result<()> {
         let _ = fs::remove_file(&tmp);
     }
     replaced?;
+    // `read_manifest` read the legacy manifest's records, if any, into `records`.
+    remove_legacy_manifest(&legacy)?;
     sync_dir(dir)
 }
 
-/// A temporary file GhostSoap leaves only if it stops part-way: a draft's or the manifest's.
+/// Remove the manifest GhostSoap wrote before the rename, once `MANIFEST` holds its records.
+/// Only a plain file is removed; anything else at that name is left for `read_manifest` to
+/// refuse.
+fn remove_legacy_manifest(legacy: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(legacy).is_ok_and(|meta| meta.is_file()) {
+        remove_if_present(legacy)?;
+    }
+    Ok(())
+}
+
+/// A temporary file HadesHelm leaves only if it stops part-way: a draft's or the manifest's.
 fn is_leftover(name: &str) -> bool {
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let manifest_copy = name
-        .strip_prefix(&format!("{MANIFEST}."))
+    let manifest_copy = [MANIFEST, LEGACY_MANIFEST]
+        .iter()
+        .find_map(|manifest| name.strip_prefix(&format!("{manifest}.")))
         .and_then(|rest| rest.strip_suffix(".tmp"))
         .and_then(|stamp| stamp.split_once('-'))
         .is_some_and(|(pid, nanos)| digits(pid) && digits(nanos));
-    manifest_copy || (name.starts_with('.') && name.ends_with(".tmp") && name.contains("-GS-"))
+    manifest_copy
+        || (name.starts_with('.')
+            && name.ends_with(".tmp")
+            && (name.contains("-HH-") || name.contains("-GS-")))
 }
 
 fn remove_if_present(path: &Path) -> io::Result<()> {
@@ -244,8 +268,9 @@ fn check_private(_dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// A name GhostSoap gives a draft: `<entry-id>-GS-XXXXX.eml`, `.txt` or `.pdf`, where the entry id
-/// is lowercase ASCII letters, digits and hyphens and `XXXXX` is 5 digits or capitals.
+/// A name HadesHelm gives a draft: `<entry-id>-HH-XXXXX.eml`, `.txt` or `.pdf` (`-GS-` before
+/// the rename), where the entry id is lowercase ASCII letters, digits and hyphens and `XXXXX`
+/// is 5 digits or capitals.
 fn is_draft(name: &str) -> bool {
     let Some(stem) = name
         .strip_suffix(".eml")
@@ -254,7 +279,10 @@ fn is_draft(name: &str) -> bool {
     else {
         return false;
     };
-    let Some((id, tag)) = stem.rsplit_once("-GS-") else {
+    let Some((id, tag)) = stem
+        .rsplit_once("-HH-")
+        .or_else(|| stem.rsplit_once("-GS-"))
+    else {
         return false;
     };
     !id.is_empty()
@@ -267,11 +295,11 @@ fn is_draft(name: &str) -> bool {
             .all(|b| b.is_ascii_digit() || b.is_ascii_uppercase())
 }
 
-/// Delete the drafts GhostSoap wrote in `dir`: each committed draft that still holds the
-/// bytes GhostSoap wrote. Other files, including a listed name now holding something else
+/// Delete the drafts HadesHelm wrote in `dir`: each committed draft that still holds the
+/// bytes HadesHelm wrote. Other files, including a listed name now holding something else
 /// and a name whose write never committed, are left alone and reported, as are temporary
 /// files from an interrupted write. With `remove_dir`, `dir` is also removed once empty;
-/// pass it only for GhostSoap's own drafts folder.
+/// pass it only for HadesHelm's own drafts folder.
 // Bravo Six, going dark.
 pub fn clean(dir: &Path, remove_dir: bool) -> io::Result<Cleaned> {
     clean_with_lock(dir, remove_dir, || {

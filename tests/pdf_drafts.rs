@@ -9,7 +9,7 @@ mod common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{PASSPHRASE, emls, ghostsoap, init, text};
+use common::{PASSPHRASE, emls, hadeshelm, init, text};
 
 fn files(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
@@ -26,7 +26,7 @@ fn a_postal_letter_is_written_as_a_pdf_that_clean_removes() {
     let tmp = tempfile::tempdir().unwrap();
     let (home, drafts) = (tmp.path().join("home"), tmp.path().join("drafts"));
     init(&home);
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &[
             "draft",
@@ -49,7 +49,7 @@ fn a_postal_letter_is_written_as_a_pdf_that_clean_removes() {
     let pdf = fs::read_to_string(&written[0]).unwrap();
     assert!(pdf.starts_with("%PDF-1.4\n") && pdf.contains("(Name: Lara Croft) Tj T*"));
 
-    let cleaned = ghostsoap(&home, &["clean", "--out", drafts.to_str().unwrap()], "");
+    let cleaned = hadeshelm(&home, &["clean", "--out", drafts.to_str().unwrap()], "");
     assert_eq!(cleaned.status.code(), Some(0), "{}", text(&cleaned.stderr));
     assert!(!written[0].exists());
 }
@@ -60,7 +60,7 @@ fn named(home: &Path, name: &str) {
         "{name}\n\nname@example.com\n0400 000 001\n1990-01-01\n\
          1 Example Street, Sydney NSW 2000\n\n2000\n{PASSPHRASE}\n{PASSPHRASE}\n"
     );
-    let made = ghostsoap(home, &["init", "--passphrase-stdin"], &answers);
+    let made = hadeshelm(home, &["init", "--passphrase-stdin"], &answers);
     assert_eq!(made.status.code(), Some(0), "{}", text(&made.stderr));
 }
 
@@ -69,7 +69,7 @@ fn draft(home: &Path, drafts: &Path, format: &str) -> std::process::Output {
     let args = [
         "draft", "--entry", "anz-au", "--format", format, "--out", out,
     ];
-    ghostsoap(
+    hadeshelm(
         home,
         &[&args[..], &["--passphrase-stdin"]].concat(),
         &format!("{PASSPHRASE}\n"),
@@ -78,7 +78,7 @@ fn draft(home: &Path, drafts: &Path, format: &str) -> std::process::Output {
 
 fn status(home: &Path) -> String {
     let pass = format!("{PASSPHRASE}\n");
-    text(&ghostsoap(home, &["status", "--passphrase-stdin"], &pass).stdout)
+    text(&hadeshelm(home, &["status", "--passphrase-stdin"], &pass).stdout)
 }
 
 #[test]
@@ -132,7 +132,7 @@ fn copy_prints_text_whatever_the_characters() {
     let home = tmp.path().join("home");
     named(&home, "홍길동");
     let args = ["draft", "--entry", "anz-au", "--format", "pdf", "--copy"];
-    let copied = ghostsoap(
+    let copied = hadeshelm(
         &home,
         &[&args[..], &["--passphrase-stdin"]].concat(),
         &format!("{PASSPHRASE}\n"),

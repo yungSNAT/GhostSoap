@@ -1,4 +1,4 @@
-GhostSoap
+HadesHelm
 Copyright 2026 Ryan Duguid
 
 Ryan Duguid's contributions are licensed under the GNU Affero General Public
@@ -12,13 +12,13 @@ Under section 7(b), you must preserve attribution identifying Ryan Duguid as
 the author of his material retained in a covered work, either in that
 material or in the Appropriate Legal Notices displayed by works containing
 it. The attribution may be reworded to reflect modifications. Ryan Duguid
-asks, but does not require, that it link to https://github.com/yungSNAT/GhostSoap.
+asks, but does not require, that it link to https://github.com/yungSNAT/HadesHelm.
 
 The register and checklist data in registry/ and checklist/ are dedicated to
 the public domain under CC0 1.0 Universal. See LICENSE-DATA.
 
 Third-party material reused under its own licence is listed in
-docs/provenance.md. The font built into the executable, fonts/GhostSoapLetter.ttf
+docs/provenance.md. The font built into the executable, fonts/HadesHelmLetter.ttf
 (a modified version of Noto Sans, Copyright 2022 The Noto Project Authors, and Noto Sans
 SC, Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'), is under the SIL Open
 Font License 1.1: OFL-NotoSans.txt and OFL-NotoSansSC.txt, in fonts/ in the source and

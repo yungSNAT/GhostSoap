@@ -1,4 +1,4 @@
-# GhostSoap
+# HadesHelm
 
 > A free, local-first command-line tool that prepares Australian Privacy Act requests to
 > data brokers for you to send from your own mailbox. It makes no network connections. It
@@ -9,20 +9,20 @@
 Status: milestones M0 to M2, M3a and M4 complete (including the hygiene checklist, `scan`,
 `demo`, `audit` and `export --escalation`), version 0.1.0, with no GitHub release or
 published package. Build from source with `cargo build --release`; `rust-toolchain.toml`
-pins the compiler. GhostSoap provides information and templates, not legal advice.
+pins the compiler. HadesHelm provides information and templates, not legal advice.
 
 ## Start
 
-- [README](https://github.com/yungSNAT/GhostSoap#readme): commands, safety, what leaves your machine and what it will not do.
-- [Agent skill](https://github.com/yungSNAT/GhostSoap/blob/main/skills/ghostsoap/SKILL.md): how an AI agent helps choose requests whilst the person keeps their details and sends every letter.
-- [Register](https://github.com/yungSNAT/GhostSoap/blob/main/registry/README.md): entry fields and how `registry check` validates them.
-- [Plan](https://github.com/yungSNAT/GhostSoap/blob/main/docs/plan.md): legal model, threat model and milestones.
+- [README](https://github.com/yungSNAT/HadesHelm#readme): commands, safety, what leaves your machine and what it will not do.
+- [Agent skill](https://github.com/yungSNAT/HadesHelm/blob/main/skills/hadeshelm/SKILL.md): how an AI agent helps choose requests whilst the person keeps their details and sends every letter.
+- [Register](https://github.com/yungSNAT/HadesHelm/blob/main/registry/README.md): entry fields and how `registry check` validates them.
+- [Plan](https://github.com/yungSNAT/HadesHelm/blob/main/docs/plan.md): legal model, threat model and milestones.
 
 ## Docs
 
-- [Provenance](https://github.com/yungSNAT/GhostSoap/blob/main/docs/provenance.md): where each register entry's lead came from and what verified it.
-- [Contributing](https://github.com/yungSNAT/GhostSoap/blob/main/CONTRIBUTING.md): clean-room rules and the checks to run before a pull request.
-- [Security](https://github.com/yungSNAT/GhostSoap/blob/main/SECURITY.md): how to report a vulnerability privately.
+- [Provenance](https://github.com/yungSNAT/HadesHelm/blob/main/docs/provenance.md): where each register entry's lead came from and what verified it.
+- [Contributing](https://github.com/yungSNAT/HadesHelm/blob/main/CONTRIBUTING.md): clean-room rules and the checks to run before a pull request.
+- [Security](https://github.com/yungSNAT/HadesHelm/blob/main/SECURITY.md): how to report a vulnerability privately.
 
 ## Related
 
@@ -30,4 +30,4 @@ pins the compiler. GhostSoap provides information and templates, not legal advic
 
 ## Reuse
 
-- [Reusing this code](https://github.com/yungSNAT/GhostSoap/blob/main/AGENTS.md#reusing-this-code): Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms in NOTICE. Register and checklist data are CC0-1.0.
+- [Reusing this code](https://github.com/yungSNAT/HadesHelm/blob/main/AGENTS.md#reusing-this-code): Ryan Duguid's code under AGPL-3.0-or-later with section 7(b) attribution terms in NOTICE. Register and checklist data are CC0-1.0.

@@ -25,7 +25,7 @@ pub use reply::Action;
 /// The state format these types are written as. Format 1 held the profile alone.
 pub const FORMAT: u32 = 2;
 
-/// Everything GhostSoap keeps: the profile and every message drafted.
+/// Everything HadesHelm keeps: the profile and every message drafted.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct State {
@@ -46,7 +46,7 @@ pub struct State {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Message {
-    /// Such as `GS-7K3QX`: no 2 messages share one, and a draft replaced before it is sent
+    /// Such as `HH-7K3QX`: no 2 messages share one, and a draft replaced before it is sent
     /// passes its tag to the letter that replaces it.
     pub tag: String,
     /// The register entry's id.
@@ -75,7 +75,7 @@ pub struct Message {
     pub requests: Vec<Request>,
 }
 
-/// A draft file GhostSoap wrote, so a redraft can find it.
+/// A draft file HadesHelm wrote, so a redraft can find it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DraftFile {

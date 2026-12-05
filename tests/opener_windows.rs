@@ -19,7 +19,7 @@ use std::time::Duration;
 fn the_windows_opener_hands_a_page_to_the_default_browser() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind a loopback port");
     let port = listener.local_addr().expect("local address").port();
-    let url = format!("https://127.0.0.1:{port}/ghostsoap-opener-test?a=1&b=2");
+    let url = format!("https://127.0.0.1:{port}/hadeshelm-opener-test?a=1&b=2");
     let (sender, receiver) = mpsc::channel();
     thread::spawn(move || {
         let _ = sender.send(listener.accept().is_ok());

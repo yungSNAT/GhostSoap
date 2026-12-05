@@ -1,10 +1,10 @@
 # Provenance
 
-GhostSoap is a clean-room project. The design of digisamroc/eraser, which has no licence, was studied from its README and public behaviour only; no code, letter text or data was copied from it.
+HadesHelm is a clean-room project. The design of digisamroc/eraser, which has no licence, was studied from its README and public behaviour only; no code, letter text or data was copied from it.
 
 ## Reused third-party material
 
-- `fonts/GhostSoapLetter.ttf`, the font a PDF letter outside WinAnsi embeds, is a modified version of Noto Sans (Copyright 2022 The Noto Project Authors) and Noto Sans SC (Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'), both under the SIL Open Font License 1.1 ([fonts/OFL-NotoSans.txt](../fonts/OFL-NotoSans.txt), [fonts/OFL-NotoSansSC.txt](../fonts/OFL-NotoSansSC.txt)), taken from google/fonts on 30 November 2026. The licence allows the font to be bundled with software and embedded in documents; the modified version carries its own name, not a reserved one. [fonts/build.py](../fonts/build.py) records the source commits and the build, and stops unless each source has its recorded SHA-256 sum. Release archives carry both licence texts beside the executable.
+- `fonts/HadesHelmLetter.ttf`, the font a PDF letter outside WinAnsi embeds, is a modified version of Noto Sans (Copyright 2022 The Noto Project Authors) and Noto Sans SC (Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'), both under the SIL Open Font License 1.1 ([fonts/OFL-NotoSans.txt](../fonts/OFL-NotoSans.txt), [fonts/OFL-NotoSansSC.txt](../fonts/OFL-NotoSansSC.txt)), taken from google/fonts on 30 November 2026. The licence allows the font to be bundled with software and embedded in documents; the modified version carries its own name, not a reserved one. [fonts/build.py](../fonts/build.py) records the source commits and the build, and stops unless each source has its recorded SHA-256 sum. Release archives carry both licence texts beside the executable.
 
 ## Register entries
 
@@ -72,13 +72,13 @@ At M1, 42 of the 71 source pages had an `[[evidence]]` hash; the 3 overseas entr
 
 ### Overseas people-search entries (M2)
 
-Checked on 25 October 2026 by an AI research agent working for the maintainer, from public pages only: no name was searched, no form submitted, no CAPTCHA solved and no account created. Form fields were read from each page without typing. No person has re-checked them. These entries have `exemption_risk = "overseas"`, no ABN and no levers (plan section 6): GhostSoap shows the site's own search page and opt-out form and sends no letter.
+Checked on 25 October 2026 by an AI research agent working for the maintainer, from public pages only: no name was searched, no form submitted, no CAPTCHA solved and no account created. Form fields were read from each page without typing. No person has re-checked them. These entries have `exemption_risk = "overseas"`, no ABN and no levers (plan section 6): HadesHelm shows the site's own search page and opt-out form and sends no letter.
 
 | Entry | Lead | Verified from | Australian presence check (ABN Lookup, 25 October 2026) |
 |---|---|---|---|
 | `infotracer-au` | Optery Australian list (name only) | Privacy policy, terms and opt-out page on infotracer.com (its removal form was replaced by an email address on the opt-out page, read 4 December 2026); Australian search page au.infotracer.com | No entity: 'InfoPay' and 'InfoTracer' return only near-spellings and unrelated firms. Operator InfoPay, Inc., Boston, Massachusetts |
 | `records-finder-au` | Optery Australian list (name only) | Privacy policy, terms, privacy-choices page and removal form on recordsfinder.com; Australian search page recordsfinder.com/australia/ | No entity: 'InfoPay', 'Records Finder', 'RecordsFinder' and 'Globicom' return no match for the operator. Operator InfoPay, Inc., Boston, Massachusetts |
-| `locate-family-au` | A home page fetched during GhostSoap's own research; not on the Optery list | Removal, privacy, legal and FAQ pages and the street-list index on www.locatefamily.com; its Australian street list | No entity: 'LocateFamily' finds no names; 'Locate Family' returns only near-spellings. The FAQ says the site and its parent company are outside the EU; no page names the company or its country |
+| `locate-family-au` | A home page fetched during HadesHelm's own research; not on the Optery list | Removal, privacy, legal and FAQ pages and the street-list index on www.locatefamily.com; its Australian street list | No entity: 'LocateFamily' finds no names; 'Locate Family' returns only near-spellings. The FAQ says the site and its parent company are outside the EU; no page names the company or its country |
 
 Untracked pages: `https://infotracer.com/optout/` (88 characters of main text without a browser) and `https://www.locatefamily.com/Street-Lists/Australia/index.html` (stable, but its listings change with the site's data and it holds personal listings).
 
@@ -153,7 +153,7 @@ Evidence: 52 `[[evidence]]` hashes across 33 of these entries, taken on 26 Octob
 - `hays-au`: the policy's address table puts Australia and New Zealand side by side; the Australian address is Reply Paid 2135, Brisbane.
 - `hudson-au`: Hudson Aust Pty Limited's ABN has been active only since 13 August 2026; recheck it at the next review.
 - `robert-walters-au`: uses its UK parent's global policy; the Australian company comes from ABN Lookup.
-- `indeed-au`, `linkedin-au`: their policies make Indeed Ireland Operations Limited and LinkedIn Corporation responsible for Australians' data, with no ABN, so they are overseas entries with a manual step only, although both have Australian offices. The Privacy Act can reach an overseas organisation that carries on business in Australia (s 5B), which GhostSoap has not established for them.
+- `indeed-au`, `linkedin-au`: their policies make Indeed Ireland Operations Limited and LinkedIn Corporation responsible for Australians' data, with no ABN, so they are overseas entries with a manual step only, although both have Australian offices. The Privacy Act can reach an overseas organisation that carries on business in Australia (s 5B), which HadesHelm has not established for them.
 - `ebay-au`: the policy names eBay Marketplaces GmbH (Switzerland), which holds an active Australian ABN, so the entry is an ordinary one.
 - `harvey-norman-au`: the website policy names The eComm Store Pty Limited, a franchisee trading as Harvey Norman Online, as trustee of The eComm Store No 2 Trust; ABN Lookup shows the trust. Harvey Norman stores are run by separate franchisees.
 - `optus-au`, `latitude-au`, `canva-au`, `coles-au`, `jb-hi-fi-au`, `amazon-au`, `allianz-au`: no privacy email; letters go by post or the entity's own web form. Optus's policy covers Coles Mobile but not amaysim.
@@ -168,7 +168,7 @@ Evidence: 52 `[[evidence]]` hashes across 33 of these entries, taken on 26 Octob
 
 ### Evidence drift recheck (2 November 2026)
 
-The first monthly drift check ([issue 26](https://github.com/yungSNAT/GhostSoap/issues/26)) was worked through on 2 November 2026 by an AI agent for the maintainer, from public pages only: no form was submitted, no account created and no one signed in. Each flagged page was read in a browser (Firecrawl for 3 pages behind a bot check) and its entry's claims were matched against the text; new hashes were taken twice with `cargo run -p xtask -- evidence-hash` and matched.
+The first monthly drift check ([issue 26](https://github.com/yungSNAT/HadesHelm/issues/26)) was worked through on 2 November 2026 by an AI agent for the maintainer, from public pages only: no form was submitted, no account created and no one signed in. Each flagged page was read in a browser (Firecrawl for 3 pages behind a bot check) and its entry's claims were matched against the text; new hashes were taken twice with `cargo run -p xtask -- evidence-hash` and matched.
 
 - `canva-au`: hash updated, claims unchanged. Canva published a new policy version later the same day ('last updated on November 02, 2026', was August 25); a sentence diff of the 2 versions shows only its EEA representative's address changed, which the register does not record, so the hash was taken again (3 matching fetches).
 - Hash updated, claims unchanged: `equifax-marketing-au` (donotcontact.com.au), `everyday-rewards-au` (both HTML pages; the policy page still links the August 2026 PDF, whose hash is unchanged), `michael-page-au` and `records-finder-au` (4 pages).
@@ -209,7 +209,7 @@ The Optery Australian list named PERSONLOOKUP AUSTRALIA, Radaris Australia and R
 
 ### Business contact-data brokers (15 November 2026)
 
-On 13 November 2026 the maintainer ruled that business contact-data brokers, which sell work emails and phone numbers for sales and recruiting (ZoomInfo, Apollo and the like), belong in the register. The first 6 candidates were checked on 15 November 2026 by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked them. Each entity's privacy policy and opt-out page were read, and each legal entity and opt-out form was matched against that text or the page's links. 3 became overseas entries with no levers: GhostSoap shows the broker's own opt-out form and sends no letter. Each policy describes rights under the GDPR or US state laws. None mentions the Privacy Act; only Lusha's names Australia, as a country where recipients of its data may be. They are in the marketing pack.
+On 13 November 2026 the maintainer ruled that business contact-data brokers, which sell work emails and phone numbers for sales and recruiting (ZoomInfo, Apollo and the like), belong in the register. The first 6 candidates were checked on 15 November 2026 by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked them. Each entity's privacy policy and opt-out page were read, and each legal entity and opt-out form was matched against that text or the page's links. 3 became overseas entries with no levers: HadesHelm shows the broker's own opt-out form and sends no letter. Each policy describes rights under the GDPR or US state laws. None mentions the Privacy Act; only Lusha's names Australia, as a country where recipients of its data may be. They are in the marketing pack.
 
 Leads: ZoomInfo and Apollo from the maintainer's ruling; Lusha from the peer comparison that raised it; ContactOut, RocketReach and People Data Labs by name from Optery's Australian list, which lists ZoomInfo and Apollo too. Only names were taken from that list.
 
@@ -237,7 +237,7 @@ Evidence: 8 `[[evidence]]` hashes across the 3 entries, taken on 15 November 202
 
 ### More business contact-data brokers (16 November 2026)
 
-The 3 brokers held back above and 3 more names from Optery's Australian list (UpLead, Snov.io and Swordfish) were checked on 16 November 2026 (AEDT) by an AI agent working for the maintainer, in the same way: public pages only, with no name or email searched, no form submitted and no account created. No person has re-checked them. 3 became overseas entries in the marketing pack: GhostSoap shows the broker's own opt-out form and sends no letter.
+The 3 brokers held back above and 3 more names from Optery's Australian list (UpLead, Snov.io and Swordfish) were checked on 16 November 2026 (AEDT) by an AI agent working for the maintainer, in the same way: public pages only, with no name or email searched, no form submitted and no account created. No person has re-checked them. 3 became overseas entries in the marketing pack: HadesHelm shows the broker's own opt-out form and sends no letter.
 
 Australian coverage, from each broker's own pages: ContactOut's comparison with Apollo gives its coverage in Australia, for sales leaders at companies of 51 to 1,000 employees, as 80% for work email, 78% for personal email and 79% for phone, and its Telstra company page gives 35,493 employees found; RocketReach's Australia companies page offers direct emails and phone numbers for staff of Australian companies, and its Telstra email format page offers verified emails for 35,347 Telstra employees; UpLead sells Australian lists by industry, such as 90,518 verified construction contacts and 32,143 banking contacts.
 
@@ -288,7 +288,7 @@ Evidence: 3 `[[evidence]]` hashes for `snovio-au`, taken on 16 November 2026 wit
 
 ### People Data Labs (17 November 2026)
 
-People Data Labs, held back on 16 November, was checked again on 17 November 2026 (AEDT) by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked it. It became an overseas entry in the marketing pack: GhostSoap shows its own request form and sends no letter.
+People Data Labs, held back on 16 November, was checked again on 17 November 2026 (AEDT) by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked it. It became an overseas entry in the marketing pack: HadesHelm shows its own request form and sends no letter.
 
 | Entry | Lead | Verified from | Entity and base |
 |---|---|---|---|
@@ -313,7 +313,7 @@ Checked on 19 November 2026 from about 10:10 am to 10:20 am AEDT by an AI agent 
 
 ### Acxiom and other leads (24 November 2026)
 
-A comparable tool's broker list named PersonLookup, ReverseAustralia, Radaris Australia, AusiBiz, Acxiom, illion, FullContact, Swordfish, AroundDeal, Zeta and AnalyticsIQ as Australian or business data brokers; only the names were used. Each was checked on 24 November 2026 (AEDT) by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked them. Acxiom became an overseas entry in the marketing pack: GhostSoap shows its own request form and sends no letter.
+A comparable tool's broker list named PersonLookup, ReverseAustralia, Radaris Australia, AusiBiz, Acxiom, illion, FullContact, Swordfish, AroundDeal, Zeta and AnalyticsIQ as Australian or business data brokers; only the names were used. Each was checked on 24 November 2026 (AEDT) by an AI agent working for the maintainer, from public pages only: no name or email was searched, no form submitted and no account created. No person has re-checked them. Acxiom became an overseas entry in the marketing pack: HadesHelm shows its own request form and sends no letter.
 
 | Entry | Lead | Verified from | Entity and ABN Lookup, 24 November 2026 |
 |---|---|---|---|
@@ -336,7 +336,7 @@ Evidence: `acxiom-au` records the hash of the Australian notice taken on 24 Nove
 
 ### Evidence drift recheck (4 December 2026)
 
-The December drift check ([issue 158](https://github.com/yungSNAT/GhostSoap/issues/158)) was worked through on 4 December 2026 by an AI research agent working for the maintainer, from public pages only: no form was submitted, no account created and no one signed in. Each of the 29 flagged pages was fetched again and its entry's legal entity, ABN, channels and the text its levers rest on were matched against it; each page's text was also compared with the 16 November run's `evidence-text` artifact. New hashes were taken twice with `cargo run -p xtask -- evidence-hash` and matched.
+The December drift check ([issue 158](https://github.com/yungSNAT/HadesHelm/issues/158)) was worked through on 4 December 2026 by an AI research agent working for the maintainer, from public pages only: no form was submitted, no account created and no one signed in. Each of the 29 flagged pages was fetched again and its entry's legal entity, ABN, channels and the text its levers rest on were matched against it; each page's text was also compared with the 16 November run's `evidence-text` artifact. New hashes were taken twice with `cargo run -p xtask -- evidence-hash` and matched.
 
 - Hash updated, claims unchanged: `apollo-au` (3 pages), `aussie-broadband-au`, `cba-au` (2), `contactout-au` (5), `indeed-au`, `infotracer-au` (the Australian search page), `lusha-au` (3), `manpowergroup-au`, `medibank-au`, `michael-page-au`, `nib-au`, `peopledatalabs-au` (the countries page, which still lists Australia), `robert-half-au`, `snovio-au` (2) and `telstra-au`. The changes were menus, cookie banners and promotions, or text the entries do not rely on: ManpowerGroup added a paragraph on AI tools in recruitment, Indeed's policy (updated 16 November 2026) added optional identity verification through a third-party service, nib reworded its examples of use and disclosure, and Telstra's page now serves its full Privacy Statement beside the quick one, still naming Telstra Group Limited, privacy@online.telstra.com.au and 1800 039 059. InfoTracer's opt-out page already had the hash taken on 4 December 2026 (see above).
 - `everyday-rewards-au`: Woolworths published a new policy, effective 30 November 2026 (was 12 August 2026). Its contact details, its ABN and the sharing with Everyday Rewards Partners 'so you can receive personalised offers from us and those partners' are unchanged. The page now links a PDF of the 30 November policy, which replaces the August PDF in `sources` and evidence.

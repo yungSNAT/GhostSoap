@@ -8,11 +8,11 @@ use super::*;
 
 #[test]
 fn a_repeated_tag_is_retried() {
-    let used = ["GS-ABCDE".to_owned()];
+    let used = ["HH-ABCDE".to_owned()];
     let tag = unused_tag(&used, |attempt| {
-        ["GS-ABCDE", "GS-FGHJK"][attempt as usize].to_owned()
+        ["HH-ABCDE", "HH-FGHJK"][attempt as usize].to_owned()
     });
-    assert_eq!(tag, "GS-FGHJK");
+    assert_eq!(tag, "HH-FGHJK");
 }
 
 /// `--on` and `--agreed-until` read a calendar day as year, month and day; a month or day
@@ -93,16 +93,16 @@ fn draft_files_match_the_written_channel_and_never_use_phone() {
         mailto: true,
         ..auto_out
     };
-    let err = write_draft(&drafts, entry, "GS-01234", &phone, auto_out).unwrap_err();
+    let err = write_draft(&drafts, entry, "HH-01234", &phone, auto_out).unwrap_err();
     assert_eq!(err, "plans never send letters by phone");
     assert!(!drafts.exists());
 
     for (kind, to, tag) in [
-        (ChannelKind::Post, "PO Box 1", "GS-ABCDE"),
+        (ChannelKind::Post, "PO Box 1", "HH-ABCDE"),
         (
             ChannelKind::WebForm,
             "https://example.invalid/form",
-            "GS-FGHJK",
+            "HH-FGHJK",
         ),
     ] {
         let letter = Letter {
@@ -120,14 +120,14 @@ fn draft_files_match_the_written_channel_and_never_use_phone() {
         to: "privacy@example.invalid".to_owned(),
         ..phone
     };
-    write_draft(&drafts, entry, "GS-56789", &email, auto_mailto).unwrap();
-    assert!(drafts.join("australia-post-au-GS-56789.eml").is_file());
+    write_draft(&drafts, entry, "HH-56789", &email, auto_mailto).unwrap();
+    assert!(drafts.join("australia-post-au-HH-56789.eml").is_file());
 }
 
 const RUN: [(&str, &str); 3] = [
-    ("australia-post-au", "GS-ABCDE"),
-    ("cotality-au", "GS-FGHJK"),
-    ("equifax-marketing-au", "GS-MNPQR"),
+    ("australia-post-au", "HH-ABCDE"),
+    ("cotality-au", "HH-FGHJK"),
+    ("equifax-marketing-au", "HH-MNPQR"),
 ];
 
 /// A state holding `RUN`'s letters as drafted and not yet handed over.
@@ -197,15 +197,15 @@ fn a_run_that_fails_part_way_keeps_its_letters_unfinished_and_asks_for_clean() {
     assert_eq!(handed, RUN.map(|(_, tag)| tag));
     assert_eq!(
         failed.unwrap_err(),
-        "cannot write GS-MNPQR\nThe letters written before it are plaintext drafts. Once \
-             you no longer need them, run `ghostsoap clean`."
+        "cannot write HH-MNPQR\nThe letters written before it are plaintext drafts. Once \
+             you no longer need them, run `hadeshelm clean`."
     );
     assert_eq!(unfinished(&state), 3);
     // Nothing written before the failure, or nothing written at all: no reminder.
     let (failed, _) = publish_failing(&mut state, 1, false);
-    assert_eq!(failed.unwrap_err(), "cannot write GS-ABCDE");
+    assert_eq!(failed.unwrap_err(), "cannot write HH-ABCDE");
     let (failed, _) = publish_failing(&mut state, 2, true);
-    assert_eq!(failed.unwrap_err(), "cannot write GS-FGHJK");
+    assert_eq!(failed.unwrap_err(), "cannot write HH-FGHJK");
     assert_eq!(unfinished(&state), 3);
     let (done, handed) = publish_failing(&mut state, 0, false);
     assert_eq!((done, handed.len()), (Ok(()), 3));
@@ -268,10 +268,10 @@ fn audit_command_rejects_export_and_manifest_together() {
 fn pdf_applies_to_post_only() {
     let register = built_in_register().unwrap();
     let entry = &register.entries["anz-au"];
-    let name = |kind| draft_name(entry, "GS-ABCDE", kind, DraftFormat::Pdf);
-    assert_eq!(name(ChannelKind::Post), "anz-au-GS-ABCDE.pdf");
-    assert_eq!(name(ChannelKind::Email), "anz-au-GS-ABCDE.eml");
-    assert_eq!(name(ChannelKind::WebForm), "anz-au-GS-ABCDE.txt");
-    let auto = draft_name(entry, "GS-ABCDE", ChannelKind::Post, DraftFormat::Auto);
-    assert_eq!(auto, "anz-au-GS-ABCDE.txt");
+    let name = |kind| draft_name(entry, "HH-ABCDE", kind, DraftFormat::Pdf);
+    assert_eq!(name(ChannelKind::Post), "anz-au-HH-ABCDE.pdf");
+    assert_eq!(name(ChannelKind::Email), "anz-au-HH-ABCDE.eml");
+    assert_eq!(name(ChannelKind::WebForm), "anz-au-HH-ABCDE.txt");
+    let auto = draft_name(entry, "HH-ABCDE", ChannelKind::Post, DraftFormat::Auto);
+    assert_eq!(auto, "anz-au-HH-ABCDE.txt");
 }

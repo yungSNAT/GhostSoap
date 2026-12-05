@@ -11,7 +11,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Output;
 
-use common::{PASSPHRASE, ghostsoap, init, text};
+use common::{PASSPHRASE, hadeshelm, init, text};
 
 const ITEMS: [&str; 15] = [
     "breach-check",
@@ -38,14 +38,14 @@ fn done(out: &Output) -> String {
 
 fn with_passphrase(home: &Path, args: &[&str]) -> Output {
     let args = [args, &["--passphrase-stdin"]].concat();
-    ghostsoap(home, &args, &format!("{PASSPHRASE}\n"))
+    hadeshelm(home, &args, &format!("{PASSPHRASE}\n"))
 }
 
 #[test]
 fn without_a_state_the_checklist_lists_every_item_and_asks_no_passphrase() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
-    let out = ghostsoap(&home, &["checklist"], "");
+    let out = hadeshelm(&home, &["checklist"], "");
     let stdout = done(&out);
     assert!(text(&out.stderr).contains("Progress is not shown"));
     let ids: Vec<&str> = stdout
@@ -57,7 +57,7 @@ fn without_a_state_the_checklist_lists_every_item_and_asks_no_passphrase() {
         "breach-check       Check whether your email address was in a data breach  (minutes)\n"
     ));
 
-    let next = done(&ghostsoap(&home, &["checklist", "--next"], ""));
+    let next = done(&hadeshelm(&home, &["checklist", "--next"], ""));
     assert!(next.starts_with(
         "Check whether your email address was in a data breach  (breach-check)\n\
          Applies: Everyone\nEffort: minutes. Do it every 6 months.\n\nWhy: "
@@ -65,8 +65,8 @@ fn without_a_state_the_checklist_lists_every_item_and_asks_no_passphrase() {
     for line in [
         "\nSteps:\n1. Search each email address you use on Have I Been Pwned.\n",
         "\nLinks:\n- Have I Been Pwned: https://haveibeenpwned.com/ (checked ",
-        "\nWhen it is done: ghostsoap checklist done breach-check\n\
-         If it is not for you: ghostsoap checklist not-for-me breach-check\n",
+        "\nWhen it is done: hadeshelm checklist done breach-check\n\
+         If it is not for you: hadeshelm checklist not-for-me breach-check\n",
     ] {
         assert!(next.contains(line), "missing {line:?} in:\n{next}");
     }
@@ -126,7 +126,7 @@ fn marks_are_kept_encrypted_and_shown_as_progress() {
     let next = done(&with_passphrase(&home, &["checklist", "--next"]));
     assert!(next.contains("(breach-check)\nStatus: to do\n"), "{next}");
 
-    let out = ghostsoap(&home, &["checklist", "--no-passphrase"], "");
+    let out = hadeshelm(&home, &["checklist", "--no-passphrase"], "");
     assert!(!done(&out).contains("done 2026-01-02"));
     assert!(text(&out.stderr).contains("Progress is not shown"));
 }
@@ -180,7 +180,7 @@ fn an_unknown_item_or_a_wrong_passphrase_is_refused() {
     let home = tmp.path().join("home");
     init(&home);
     let before = fs::read(home.join("state.age")).unwrap();
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["checklist", "done", "breach-check", "no-such-item"],
         "",
@@ -195,14 +195,14 @@ fn an_unknown_item_or_a_wrong_passphrase_is_refused() {
         !stderr.contains("Passphrase"),
         "refused before the passphrase"
     );
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["checklist", "--passphrase-stdin"],
         "not the passphrase\n",
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("error: wrong passphrase"));
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["checklist", "done", "breach-check", "--passphrase-stdin"],
         "not the passphrase\n",

@@ -50,7 +50,7 @@ impl Message {
             None if event.status != Status::Abandoned => {
                 return Err(format!(
                     "{tag} is not recorded as sent, so it can only be given up (abandoned); \
-                     record sending it first with `ghostsoap sent {tag}`"
+                     record sending it first with `hadeshelm sent {tag}`"
                 ));
             }
             Some(send) if event.on < send.on => {

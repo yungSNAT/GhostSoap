@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use ghostsoap::io;
+use hadeshelm::io;
 
 // The site states the register's size, so adding or removing an entry must update it.
 #[test]

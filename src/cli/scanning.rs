@@ -6,9 +6,9 @@
 
 use super::*;
 
-const SCAN_NOTE: &str = "Search each page for yourself. GhostSoap itself connects to none of \
+const SCAN_NOTE: &str = "Search each page for yourself. HadesHelm itself connects to none of \
                          these sites, fills in no form and records nothing; `--open` hands \
-                         each page to your browser, which connects to it. `ghostsoap plan` \
+                         each page to your browser, which connects to it. `hadeshelm plan` \
                          shows the letters it would draft.";
 
 pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
@@ -27,7 +27,7 @@ pub(super) fn scan(args: &ScanArgs) -> Result<(), String> {
                 let route = if entry.is_overseas() {
                     "its own opt-out only"
                 } else {
-                    "GhostSoap drafts letters to it"
+                    "HadesHelm drafts letters to it"
                 };
                 println!(
                     "check   {}  {}: {} ({route})",

@@ -1,4 +1,4 @@
-# Fails `ghostsoap registry check`: the entry has no source.
+# Fails `hadeshelm registry check`: the entry has no source.
 id = "no-source-au"
 name = "No Source"
 legal_entity = "No Source Pty Ltd"

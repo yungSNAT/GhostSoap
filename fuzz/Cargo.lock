@@ -694,7 +694,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "ghostsoap"
+name = "hadeshelm"
 version = "0.1.0"
 dependencies = [
  "age",
@@ -711,10 +711,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "ghostsoap-fuzz"
+name = "hadeshelm-fuzz"
 version = "0.0.0"
 dependencies = [
- "ghostsoap",
+ "hadeshelm",
  "jiff",
  "libfuzzer-sys",
 ]

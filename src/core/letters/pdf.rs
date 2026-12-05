@@ -4,7 +4,7 @@
 
 //! A postal letter as an A4 PDF to print. A letter in English or another Western European
 //! language uses Courier, one of the standard fonts every PDF reader supplies, so nothing is
-//! embedded. Any other letter embeds the glyphs it uses from GhostSoap Letter (`font`), which
+//! embedded. Any other letter embeds the glyphs it uses from HadesHelm Letter (`font`), which
 //! adds Central European, Turkish and Vietnamese Latin, Greek, Cyrillic and GB 2312's
 //! simplified Chinese. A letter holding a character neither font shows is refused, never
 //! altered. U+301C and U+FF5E share a glyph, so text copied from a letter holding both reads

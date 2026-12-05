@@ -11,7 +11,7 @@ use std::io::Write;
 use std::path::Path;
 use std::process::Output;
 
-use common::{PASSPHRASE, emls, ghostsoap, ghostsoap_with, init, init_answers, text};
+use common::{PASSPHRASE, emls, hadeshelm, hadeshelm_with, init, init_answers, text};
 
 // This lives in tests/workflow/: under tests/ itself it would be a test target of its own.
 #[path = "workflow/export_forget.rs"]
@@ -27,7 +27,7 @@ fn init_draft_and_clean() {
     let state = fs::read(home.join("state.age")).unwrap();
     assert!(!text(&state).contains("Croft"), "the profile is encrypted");
 
-    let again = ghostsoap(
+    let again = hadeshelm(
         &home,
         &["init", "--passphrase-stdin"],
         &init_answers(PASSPHRASE),
@@ -45,7 +45,7 @@ fn init_draft_and_clean() {
         drafts_arg,
         "--passphrase-stdin",
     ];
-    let out = ghostsoap(&home, &args, &format!("{PASSPHRASE}\n"));
+    let out = hadeshelm(&home, &args, &format!("{PASSPHRASE}\n"));
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     if cfg!(windows) {
         assert!(text(&out.stderr).contains("does not check who else can open the --out folder"));
@@ -55,18 +55,18 @@ fn init_draft_and_clean() {
     let files = emls(&drafts);
     assert_eq!(files.len(), 1);
     let eml = fs::read_to_string(&files[0]).unwrap();
-    assert!(eml.starts_with("To: AU-Privacy@Cotality.com\r\nSubject: Privacy Act request [GS-"));
+    assert!(eml.starts_with("To: AU-Privacy@Cotality.com\r\nSubject: Privacy Act request [HH-"));
     assert!(eml.contains("Name: Lara Croft"));
     assert!(
         !eml.contains("1968-02-14"),
         "Cotality does not get the date of birth"
     );
 
-    let wrong = ghostsoap(&home, &args, "not the passphrase\n");
+    let wrong = hadeshelm(&home, &args, "not the passphrase\n");
     assert_eq!(wrong.status.code(), Some(1));
     assert!(text(&wrong.stderr).contains("error: wrong passphrase"));
 
-    let out = ghostsoap(&home, &["clean", "--out", drafts_arg], "");
+    let out = hadeshelm(&home, &["clean", "--out", drafts_arg], "");
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).contains("Deleted 1 drafts"));
     assert!(drafts.exists(), "a folder named with --out stays");
@@ -84,7 +84,7 @@ fn draft_to(home: &Path, out: &Path, vars: &[(&str, &Path)], extra: &[&str]) -> 
     ];
     args.push(out.to_str().unwrap());
     args.extend(extra);
-    ghostsoap_with(home, &args, &format!("{PASSPHRASE}\n"), vars)
+    hadeshelm_with(home, &args, &format!("{PASSPHRASE}\n"), vars)
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn copy_prints_instead_of_writing() {
         drafts.to_str().unwrap(),
         "--passphrase-stdin",
     ];
-    let out = ghostsoap(&home, &args, &format!("{PASSPHRASE}\n"));
+    let out = hadeshelm(&home, &args, &format!("{PASSPHRASE}\n"));
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.contains("==== experian-marketing-au (web form)"));
@@ -167,11 +167,11 @@ fn drafts_default_to_the_data_folder() {
     let home = tmp.path().join("home");
     init(&home);
     let args = ["draft", "--entry", "cotality-au", "--passphrase-stdin"];
-    let out = ghostsoap(&home, &args, &format!("{PASSPHRASE}\n"));
+    let out = hadeshelm(&home, &args, &format!("{PASSPHRASE}\n"));
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     assert!(!text(&out.stdout).contains("mailto:"), "links are opt-in");
     let with_link = [&args[..], &["--mailto"]].concat();
-    let out = ghostsoap(&home, &with_link, &format!("{PASSPHRASE}\n"));
+    let out = hadeshelm(&home, &with_link, &format!("{PASSPHRASE}\n"));
     assert!(
         text(&out.stdout).contains("too long for a mailto: link"),
         "a 3-request letter is too long for a link"
@@ -181,7 +181,7 @@ fn drafts_default_to_the_data_folder() {
         1,
         "the second draft replaces the first, which was never recorded as sent"
     );
-    let out = ghostsoap(&home, &["clean"], "");
+    let out = hadeshelm(&home, &["clean"], "");
     assert_eq!(out.status.code(), Some(0));
     assert!(!home.join("drafts").exists());
     assert!(home.join("state.age").exists(), "clean keeps the profile");
@@ -191,7 +191,7 @@ fn drafts_default_to_the_data_folder() {
 fn init_rejects_a_short_passphrase_and_bad_details() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["init", "--passphrase-stdin"],
         &init_answers("short"),
@@ -204,11 +204,11 @@ fn init_rejects_a_short_passphrase_and_bad_details() {
             .strip_suffix(&format!("{PASSPHRASE}\n"))
             .unwrap()
     );
-    let out = ghostsoap(&home, &["init", "--passphrase-stdin"], &different);
+    let out = hadeshelm(&home, &["init", "--passphrase-stdin"], &different);
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("the passphrases do not match"));
     let answers = init_answers(PASSPHRASE).replace("1968-02-14", "14/02/1968");
-    let out = ghostsoap(&home, &["init", "--passphrase-stdin"], &answers);
+    let out = hadeshelm(&home, &["init", "--passphrase-stdin"], &answers);
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("is not a date"));
     assert!(
@@ -227,17 +227,17 @@ fn a_stdin_passphrase_keeps_its_edge_spaces_as_the_prompt_does() {
         &format!("{spaced}\n{spaced}\n"),
         &format!("{spaced}\n{PASSPHRASE}\n"),
     );
-    let out = ghostsoap(&home, &["init", "--passphrase-stdin"], &trimmed_repeat);
+    let out = hadeshelm(&home, &["init", "--passphrase-stdin"], &trimmed_repeat);
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("the passphrases do not match"));
     assert!(!home.join("state.age").exists());
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["init", "--passphrase-stdin"],
         &init_answers(&spaced),
     );
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    let status = |input: &str| ghostsoap(&home, &["status", "--passphrase-stdin"], input);
+    let status = |input: &str| hadeshelm(&home, &["status", "--passphrase-stdin"], input);
     for ending in ["\n", "\r\n", ""] {
         let out = status(&format!("{spaced}{ending}"));
         assert_eq!(
@@ -257,9 +257,9 @@ fn drafting_with_an_incomplete_profile_reports_omitted_fields() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
     let input = format!("Lara Croft\n\n\n\n\n\n\n\n{PASSPHRASE}\n{PASSPHRASE}\n");
-    let out = ghostsoap(&home, &["init", "--passphrase-stdin"], &input);
+    let out = hadeshelm(&home, &["init", "--passphrase-stdin"], &input);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &[
             "draft",
@@ -279,13 +279,13 @@ fn drafting_with_an_incomplete_profile_reports_omitted_fields() {
 
 #[test]
 fn clean_reports_edited_pending_and_interrupted_drafts() {
-    use ghostsoap::io::drafts;
+    use hadeshelm::io::drafts;
 
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("drafts");
-    let edited = "example-au-GS-ABCDE.eml";
-    let pending = "example-au-GS-FGHJK.eml";
-    let leftover = ".example-au-GS-01234.eml.42.tmp";
+    let edited = "example-au-HH-ABCDE.eml";
+    let pending = "example-au-HH-FGHJK.eml";
+    let leftover = ".example-au-HH-01234.eml.42.tmp";
     let path = drafts::write(&dir, edited, "original letter").unwrap();
     fs::write(path, "edited letter").unwrap();
     fs::write(dir.join(pending), "unconfirmed letter").unwrap();
@@ -293,13 +293,13 @@ fn clean_reports_edited_pending_and_interrupted_drafts() {
     writeln!(
         fs::OpenOptions::new()
             .append(true)
-            .open(dir.join(".ghostsoap-drafts"))
+            .open(dir.join(".hadeshelm-drafts"))
             .unwrap(),
         "pending {pending}"
     )
     .unwrap();
 
-    let out = ghostsoap(tmp.path(), &["clean", "--out", dir.to_str().unwrap()], "");
+    let out = hadeshelm(tmp.path(), &["clean", "--out", dir.to_str().unwrap()], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.contains("Deleted 0 drafts"), "{stdout}");
@@ -318,20 +318,20 @@ fn clean_reports_edited_pending_and_interrupted_drafts() {
 
 #[test]
 fn clean_reports_a_draft_it_has_no_record_of_and_leaves_it() {
-    use ghostsoap::io::drafts;
+    use hadeshelm::io::drafts;
 
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("drafts");
-    drafts::write(&dir, "example-au-GS-ABCDE.eml", "recorded letter").unwrap();
+    drafts::write(&dir, "example-au-HH-ABCDE.eml", "recorded letter").unwrap();
     // As a draft whose manifest record was lost: the letter is there, its record is not.
-    let unrecorded = "example-au-GS-KLMNP.eml";
+    let unrecorded = "example-au-HH-KLMNP.eml";
     fs::write(dir.join(unrecorded), "a letter").unwrap();
 
-    let out = ghostsoap(tmp.path(), &["clean", "--out", dir.to_str().unwrap()], "");
+    let out = hadeshelm(tmp.path(), &["clean", "--out", dir.to_str().unwrap()], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.contains("Deleted 1 drafts"), "{stdout}");
-    let check = format!("check   {unrecorded}: GhostSoap has no record of writing it");
+    let check = format!("check   {unrecorded}: HadesHelm has no record of writing it");
     assert!(stdout.contains(&check), "{stdout}");
     assert_eq!(
         fs::read_to_string(dir.join(unrecorded)).unwrap(),
@@ -350,15 +350,15 @@ fn draft_without_a_profile_says_to_run_init() {
         tmp.path().to_str().unwrap(),
         "--passphrase-stdin",
     ];
-    let out = ghostsoap(&tmp.path().join("home"), &args, &format!("{PASSPHRASE}\n"));
+    let out = hadeshelm(&tmp.path().join("home"), &args, &format!("{PASSPHRASE}\n"));
     assert_eq!(out.status.code(), Some(1));
-    assert!(text(&out.stderr).contains("run `ghostsoap init` first"));
+    assert!(text(&out.stderr).contains("run `hadeshelm init` first"));
 }
 
 #[test]
 fn plan_needs_no_profile_and_shows_overseas_sites() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["plan", "--pack", "people-search"], "");
+    let out = hadeshelm(tmp.path(), &["plan", "--pack", "people-search"], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.contains("letter  acceleon-au  by email to privacy@acceleon.com.au"));
@@ -368,7 +368,7 @@ fn plan_needs_no_profile_and_shows_overseas_sites() {
     assert!(stdout.contains(
         "manual  locate-family-au: run from overseas; Australian privacy law can reach an \
          overseas organisation that carries on business in Australia (Privacy Act section \
-         5B(1A) and (3)), but GhostSoap has not established that it reaches this one, so it \
+         5B(1A) and (3)), but HadesHelm has not established that it reaches this one, so it \
          drafts no letter. Search for yourself at"
     ));
     assert!(!tmp.path().join("state.age").exists());
@@ -377,12 +377,12 @@ fn plan_needs_no_profile_and_shows_overseas_sites() {
 #[test]
 fn overseas_services_get_a_manual_step_without_a_search() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["plan", "--pack", "recruitment"], "");
+    let out = hadeshelm(tmp.path(), &["plan", "--pack", "recruitment"], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     assert!(text(&out.stdout).contains(
         "manual  linkedin-au: run from overseas; Australian privacy law can reach an overseas \
          organisation that carries on business in Australia (Privacy Act section 5B(1A) and \
-         (3)), but GhostSoap has not established that it reaches this one, so it drafts no \
+         (3)), but HadesHelm has not established that it reaches this one, so it drafts no \
          letter. See \
          https://www.linkedin.com/help/linkedin/answer/63, then use its own opt-out or privacy \
          request form at https://www.linkedin.com/help/linkedin/ask/TSO-DPO"
@@ -392,7 +392,7 @@ fn overseas_services_get_a_manual_step_without_a_search() {
 #[test]
 fn marketing_pack_shows_the_contact_data_brokers_own_forms() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["plan", "--pack", "marketing"], "");
+    let out = hadeshelm(tmp.path(), &["plan", "--pack", "marketing"], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     for (id, page, form) in [
@@ -443,21 +443,21 @@ fn marketing_pack_shows_the_contact_data_brokers_own_forms() {
 #[test]
 fn plan_refuses_access_levers_in_bulk() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(
+    let out = hadeshelm(
         tmp.path(),
         &["plan", "--pack", "credit", "--lever", "s20r-access"],
         "",
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("must be chosen for one entity at a time"));
-    let out = ghostsoap(
+    let out = hadeshelm(
         tmp.path(),
         &["plan", "--entry", "talefin-au", "--lever", "s20r-access"],
         "",
     );
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).contains("warning: access requests return personal information"));
-    let out = ghostsoap(
+    let out = hadeshelm(
         tmp.path(),
         &["plan", "--entry", "talefin-au", "--lever", "app99"],
         "",
@@ -469,7 +469,7 @@ fn plan_refuses_access_levers_in_bulk() {
 #[test]
 fn law_lists_every_lever_with_its_sources() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["law"], "");
+    let out = hadeshelm(tmp.path(), &["law"], "");
     assert_eq!(out.status.code(), Some(0));
     let stdout = text(&out.stdout);
     for line in [
@@ -492,7 +492,7 @@ fn law_lists_every_lever_with_its_sources() {
 #[test]
 fn law_replies_prints_each_status_and_reason_with_sources() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["law", "--replies"], "");
+    let out = hadeshelm(tmp.path(), &["law", "--replies"], "");
     assert_eq!(out.status.code(), Some(0));
     let stdout = text(&out.stdout);
     for needle in [
@@ -524,7 +524,7 @@ fn status_with_nothing_recorded_says_so_rather_than_showing_clear_counts() {
         &["status", "--passphrase-stdin"][..],
         &["status", "--due", "--passphrase-stdin"][..],
     ] {
-        let out = ghostsoap(&home, args, &pass);
+        let out = hadeshelm(&home, args, &pass);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         let stdout = text(&out.stdout);
         assert!(

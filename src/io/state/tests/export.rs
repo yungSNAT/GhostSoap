@@ -13,7 +13,7 @@ fn only_a_regular_file_with_the_header_is_an_export() {
     let tmp = tempfile::tempdir().unwrap();
     let named = |n: &str| {
         tmp.path()
-            .join(format!("ghostsoap-export-2026-11-{n}.toml"))
+            .join(format!("hadeshelm-export-2026-11-{n}.toml"))
     };
     let export = named("17");
     fs::write(&export, format!("{EXPORT_HEADER}2026-11-17. x")).unwrap();
@@ -44,8 +44,8 @@ fn only_a_regular_file_with_the_header_is_an_export() {
 #[test]
 fn a_failed_export_deletes_its_plaintext_or_says_where_it_is() {
     let tmp = tempfile::tempdir().unwrap();
-    let path = tmp.path().join("ghostsoap-export-2026-11-17.toml");
-    fs::write(&path, "# GhostSoap export of 2026-11-17. part").unwrap();
+    let path = tmp.path().join("hadeshelm-export-2026-11-17.toml");
+    fs::write(&path, "# HadesHelm export of 2026-11-17. part").unwrap();
     let error = discard(&path, &io::Error::other("disk full"));
     assert_eq!(
         error.to_string(),
@@ -66,13 +66,31 @@ fn a_failed_export_deletes_its_plaintext_or_says_where_it_is() {
 #[test]
 fn an_export_reads_back_as_the_state_it_was_made_from() {
     let mut state = State::new(profile());
-    let mut letter = message("GS-7K3QX");
+    let mut letter = message("HH-7K3QX");
     letter.requests = vec![
         Request::new(Lever::S20rAccess),
         Request::new(Lever::App7Source),
     ];
     state.messages.push(letter);
     let text = export_text(&state, "2026-11-17").unwrap();
-    assert!(text.starts_with("# GhostSoap export of 2026-11-17. This file is plaintext"));
+    assert!(text.starts_with("# HadesHelm export of 2026-11-17. This file is plaintext"));
     assert_eq!(decode(&text).unwrap(), state);
+}
+
+#[test]
+fn exports_from_before_the_rename_are_still_recognised() {
+    let tmp = tempfile::tempdir().unwrap();
+    let export = tmp.path().join("ghostsoap-export-2026-11-17.toml");
+    fs::write(&export, format!("{LEGACY_EXPORT_HEADER}2026-11-17. x")).unwrap();
+    assert!(is_export(&export));
+    let manifest = tmp.path().join("ghostsoap-export-2026-11-17.toml.sha256");
+    fs::write(
+        &manifest,
+        "# GhostSoap SHA-256 manifest of 2026-11-17 (x)\n",
+    )
+    .unwrap();
+    assert!(is_export_manifest(&manifest));
+    let other = tmp.path().join("ghostsoap-export-2026-11-18.toml");
+    fs::write(&other, "# Something else\n").unwrap();
+    assert!(!is_export(&other), "the header still has to match");
 }

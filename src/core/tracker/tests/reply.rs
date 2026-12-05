@@ -18,15 +18,15 @@ fn statuses(message: &Message) -> Vec<Vec<Status>> {
 #[test]
 fn a_reply_needs_a_letter_sent_and_a_day_that_fits() {
     let today = day(20);
-    let mut unsent = message("GS-7K3QX");
+    let mut unsent = message("HH-7K3QX");
     let error = unsent
         .record_status(BOTH, status(day(12), Status::Refused), today)
         .unwrap_err();
-    assert!(error.contains("GS-7K3QX is not recorded as sent, so it can only be given up"));
+    assert!(error.contains("HH-7K3QX is not recorded as sent, so it can only be given up"));
     let early = unsent.record_status(BOTH, status(day(9), Status::Abandoned), today);
     assert_eq!(
         early.unwrap_err(),
-        "GS-7K3QX was drafted on 2026-11-10, after 2026-11-09"
+        "HH-7K3QX was drafted on 2026-11-10, after 2026-11-09"
     );
     let given_up = status(day(10), Status::Abandoned);
     assert_eq!(
@@ -34,7 +34,7 @@ fn a_reply_needs_a_letter_sent_and_a_day_that_fits() {
         Ok(vec![Lever::App7NoMarketing, Lever::App7Source])
     );
 
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     let before = sent.clone();
     let refused = [
         (
@@ -43,7 +43,7 @@ fn a_reply_needs_a_letter_sent_and_a_day_that_fits() {
         ),
         (
             status(day(10), Status::Acknowledged),
-            "GS-7K3QX was sent on 2026-11-11, after 2026-11-10",
+            "HH-7K3QX was sent on 2026-11-11, after 2026-11-10",
         ),
         (
             StatusEvent {
@@ -57,7 +57,7 @@ fn a_reply_needs_a_letter_sent_and_a_day_that_fits() {
                 source: Some("a list broker".to_owned()),
                 ..status(day(12), Status::Fulfilled)
             },
-            "GS-7K3QX holds more than one request; name the one the source was given for \
+            "HH-7K3QX holds more than one request; name the one the source was given for \
              with --lever",
         ),
     ];
@@ -66,14 +66,14 @@ fn a_reply_needs_a_letter_sent_and_a_day_that_fits() {
     }
     let app12 = &[Lever::App12];
     let missing = sent.record_status(app12, status(day(12), Status::Fulfilled), today);
-    assert_eq!(missing.unwrap_err(), "GS-7K3QX holds no app12 request");
+    assert_eq!(missing.unwrap_err(), "HH-7K3QX holds no app12 request");
     assert_eq!(sent, before, "nothing was recorded");
 }
 
 #[test]
 fn a_reply_is_recorded_once_on_each_request_it_names() {
     let today = day(20);
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     let acknowledged = status(day(12), Status::Acknowledged);
     assert_eq!(
         sent.record_status(BOTH, acknowledged.clone(), today),
@@ -99,14 +99,14 @@ fn a_reply_is_recorded_once_on_each_request_it_names() {
     let earlier = sent.record_status(SOURCE, status(day(12), Status::Refused), today);
     assert_eq!(
         earlier.unwrap_err(),
-        "GS-7K3QX app7-source has an answer recorded on 2026-11-13, after 2026-11-12"
+        "HH-7K3QX app7-source has an answer recorded on 2026-11-13, after 2026-11-12"
     );
 }
 
 #[test]
 fn a_reply_must_follow_what_is_already_recorded() {
     let today = day(20);
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     for (to, why) in [
         (
             Status::Closed,
@@ -118,7 +118,7 @@ fn a_reply_must_follow_what_is_already_recorded() {
         ),
     ] {
         let error = sent.record_status(SOURCE, status(day(12), to), today);
-        assert_eq!(error.unwrap_err(), format!("GS-7K3QX app7-source {why}"));
+        assert_eq!(error.unwrap_err(), format!("HH-7K3QX app7-source {why}"));
     }
     let partial = status(day(12), Status::Partial);
     sent.record_status(SOURCE, partial, today).unwrap();
@@ -134,7 +134,7 @@ fn a_reply_must_follow_what_is_already_recorded() {
     let given_up = sent.record_status(SOURCE, status(day(14), Status::Abandoned), today);
     assert_eq!(
         given_up.unwrap_err(),
-        "GS-7K3QX app7-source has an answer, so record it as closed"
+        "HH-7K3QX app7-source has an answer, so record it as closed"
     );
     let closed = status(day(14), Status::Closed);
     assert_eq!(
@@ -161,7 +161,7 @@ fn a_reply_must_follow_what_is_already_recorded() {
 #[test]
 fn a_closed_or_abandoned_request_takes_no_new_status() {
     let today = day(20);
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     let fulfilled = status(day(12), Status::Fulfilled);
     sent.record_status(SOURCE, fulfilled, today).unwrap();
     let closed = status(day(13), Status::Closed);
@@ -183,7 +183,7 @@ fn a_closed_or_abandoned_request_takes_no_new_status() {
         assert_eq!(
             error.unwrap_err(),
             format!(
-                "GS-7K3QX {lever} is {finished}; to record another status, withdraw that one \
+                "HH-7K3QX {lever} is {finished}; to record another status, withdraw that one \
                  first (--withdraw status)"
             )
         );
@@ -212,7 +212,7 @@ fn a_closed_or_abandoned_request_takes_no_new_status() {
 #[test]
 fn relisted_requires_an_acted_on_answer_even_when_closed() {
     let today = day(20);
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     sent.record_status(SOURCE, status(day(12), Status::NoRecord), today)
         .unwrap();
     let err = sent
@@ -236,10 +236,10 @@ fn a_longer_period_needs_a_credit_correction_and_a_later_day() {
         note: None,
     };
     let december = |day: i8| jiff::civil::date(2026, 12, day);
-    let mut unsent = message("GS-7K3QX");
+    let mut unsent = message("HH-7K3QX");
     unsent.requests = vec![Request::new(Lever::S20tCorrection)];
     let error = unsent.record_extension(BOTH, agreed(day(12), december(24)), today);
-    assert_eq!(error.unwrap_err(), "GS-7K3QX is not recorded as sent");
+    assert_eq!(error.unwrap_err(), "HH-7K3QX is not recorded as sent");
     let mut sent = unsent.clone();
     sent.sends = vec![SendRecord::Sent(email(day(11)))];
     let future = sent.record_extension(BOTH, agreed(day(21), december(24)), today);
@@ -247,13 +247,13 @@ fn a_longer_period_needs_a_credit_correction_and_a_later_day() {
     let early = sent.record_extension(BOTH, agreed(day(10), december(24)), today);
     assert_eq!(
         early.unwrap_err(),
-        "GS-7K3QX was sent on 2026-11-11, after 2026-11-10"
+        "HH-7K3QX was sent on 2026-11-11, after 2026-11-10"
     );
     // 30 days starting on 11 November end on 10 December.
     let short = sent.record_extension(BOTH, agreed(day(12), december(10)), today);
     assert_eq!(
         short.unwrap_err(),
-        "GS-7K3QX s20t-correction: 2026-12-10 is not later than the law's last day, \
+        "HH-7K3QX s20t-correction: 2026-12-10 is not later than the law's last day, \
          2026-12-10"
     );
     let longer = agreed(day(12), december(24));
@@ -263,18 +263,18 @@ fn a_longer_period_needs_a_credit_correction_and_a_later_day() {
     );
     assert_eq!(sent.record_extension(BOTH, longer, today), Ok(vec![]));
 
-    let mut marketing = sent_message("GS-7K3QX");
+    let mut marketing = sent_message("HH-7K3QX");
     let error = marketing.record_extension(SOURCE, agreed(day(12), december(24)), today);
     assert_eq!(
         error.unwrap_err(),
-        "GS-7K3QX app7-source has no period the law lets you agree to lengthen"
+        "HH-7K3QX app7-source has no period the law lets you agree to lengthen"
     );
 }
 
 #[test]
 fn a_longer_period_must_end_after_the_last_day_moved_past_a_weekend() {
     let december = |day: i8| jiff::civil::date(2026, 12, day);
-    let mut sent = message("GS-7K3QX");
+    let mut sent = message("HH-7K3QX");
     sent.requests = vec![Request::new(Lever::S20tCorrection)];
     // Sent on Friday 6 November: 30 days end on Saturday 5 December, moved to Monday 7.
     sent.drafted = day(5);
@@ -286,14 +286,14 @@ fn a_longer_period_must_end_after_the_last_day_moved_past_a_weekend() {
     };
     assert_eq!(
         sent.record_extension(BOTH, sunday, day(20)).unwrap_err(),
-        "GS-7K3QX s20t-correction: 2026-12-06 is not later than the law's last day, \
+        "HH-7K3QX s20t-correction: 2026-12-06 is not later than the law's last day, \
          2026-12-07"
     );
 }
 
 #[test]
 fn a_withdrawal_needs_something_in_effect_to_withdraw() {
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     for (of, what) in [
         (Withdrawn::Status, "answer"),
         (Withdrawn::Extension, "longer period"),
@@ -301,7 +301,7 @@ fn a_withdrawal_needs_something_in_effect_to_withdraw() {
         let error = sent.withdraw_event(SOURCE, of, None).unwrap_err();
         assert_eq!(
             error,
-            format!("GS-7K3QX app7-source has no {what} to withdraw")
+            format!("HH-7K3QX app7-source has no {what} to withdraw")
         );
     }
     let refused = status(day(12), Status::Refused);
@@ -368,7 +368,7 @@ fn each_status_falls_in_one_action_state() {
 #[test]
 fn partial_dedup_returns_only_actually_modified_levers() {
     let today = day(20);
-    let mut sent = sent_message("GS-7K3QX");
+    let mut sent = sent_message("HH-7K3QX");
     let acknowledged = status(day(12), Status::Acknowledged);
     assert_eq!(
         sent.record_status(SOURCE, acknowledged.clone(), today),
@@ -389,7 +389,7 @@ fn partial_dedup_returns_only_actually_modified_levers() {
     );
 
     let december = |d: i8| jiff::civil::date(2026, 12, d);
-    let mut credit = message("GS-8M4RY");
+    let mut credit = message("HH-8M4RY");
     credit.requests = vec![
         Request::new(Lever::S20tCorrection),
         Request::new(Lever::S21vCorrection),

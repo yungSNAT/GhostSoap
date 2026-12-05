@@ -143,7 +143,7 @@ fn a_withdrawal_voids_the_latest_event_of_its_kind_still_in_effect() {
 
 #[test]
 fn sent_is_recorded_once() {
-    let mut message = message("GS-7K3QX");
+    let mut message = message("HH-7K3QX");
     let send = email(day(11));
     assert!(message.is_replaceable());
     assert_eq!(message.sent(), None);
@@ -161,14 +161,14 @@ fn sent_is_recorded_once() {
 
 #[test]
 fn a_different_record_of_sending_needs_correct_and_keeps_the_first() {
-    let mut message = sent_message("GS-7K3QX");
+    let mut message = sent_message("HH-7K3QX");
     let second = by(day(10), ChannelKind::Post);
     assert_eq!(
         message.record_sent(second, false, day(12)).unwrap_err(),
-        "GS-7K3QX is already recorded as sent on 2026-11-11 by email; add --correct to \
+        "HH-7K3QX is already recorded as sent on 2026-11-11 by email; add --correct to \
          replace that record"
     );
-    assert_eq!(message, sent_message("GS-7K3QX"));
+    assert_eq!(message, sent_message("HH-7K3QX"));
     assert_eq!(message.record_sent(second, true, day(12)), Ok(true));
     let records = [email(day(11)), second].map(SendRecord::Sent);
     assert_eq!(message.sends, records, "the first stays as history");
@@ -177,7 +177,7 @@ fn a_different_record_of_sending_needs_correct_and_keeps_the_first() {
 
 #[test]
 fn sent_refuses_a_record_that_cannot_be_true() {
-    let draft = message("GS-7K3QX");
+    let draft = message("HH-7K3QX");
     for (send, correct, today, expected) in [
         (
             email(day(12)),
@@ -189,14 +189,14 @@ fn sent_refuses_a_record_that_cannot_be_true() {
             email(day(9)),
             false,
             day(11),
-            "GS-7K3QX was drafted on 2026-11-10, after 2026-11-09; if you sent an earlier \
+            "HH-7K3QX was drafted on 2026-11-10, after 2026-11-09; if you sent an earlier \
              draft, its requests may differ from this one's, so check what you sent",
         ),
         (
             email(day(11)),
             true,
             day(11),
-            "GS-7K3QX has no record of sending to correct",
+            "HH-7K3QX has no record of sending to correct",
         ),
     ] {
         let mut message = draft.clone();
@@ -211,24 +211,24 @@ fn sent_refuses_a_record_that_cannot_be_true() {
     let error = given_up.record_sent(email(day(11)), false, day(11));
     assert_eq!(
         error.unwrap_err(),
-        "GS-7K3QX was given up as a draft; draft the letter again"
+        "HH-7K3QX was given up as a draft; draft the letter again"
     );
 }
 
 #[test]
 fn a_corrected_day_of_sending_cannot_fall_after_an_answer_in_effect() {
-    let mut answered = sent_message("GS-7K3QX");
+    let mut answered = sent_message("HH-7K3QX");
     answered.requests[1].events = vec![answer(day(13), Status::Fulfilled)];
     let error = answered.record_sent(email(day(14)), true, day(20));
     assert_eq!(
         error.unwrap_err(),
-        "GS-7K3QX has an answer recorded on 2026-11-13, before 2026-11-14"
+        "HH-7K3QX has an answer recorded on 2026-11-13, before 2026-11-14"
     );
     let on_the_day = answered.record_sent(email(day(13)), true, day(20));
     assert_eq!(on_the_day, Ok(true));
 
     // An answer that was withdrawn and recorded again for a later day no longer counts.
-    let mut corrected = sent_message("GS-7K3QX");
+    let mut corrected = sent_message("HH-7K3QX");
     corrected.requests[1].events = vec![
         answer(day(12), Status::Fulfilled),
         withdrawal(Withdrawn::Status),
@@ -241,10 +241,10 @@ fn a_corrected_day_of_sending_cannot_fall_after_an_answer_in_effect() {
 
 #[test]
 fn a_record_of_sending_can_be_withdrawn_until_an_answer_is_in_effect() {
-    let mut message = message("GS-7K3QX");
+    let mut message = message("HH-7K3QX");
     assert_eq!(
         message.withdraw_sent(None).unwrap_err(),
-        "GS-7K3QX is not recorded as sent"
+        "HH-7K3QX is not recorded as sent"
     );
     message.record_sent(email(day(11)), false, day(12)).unwrap();
     let note = Some("the other letter".to_owned());
@@ -261,7 +261,7 @@ fn a_record_of_sending_can_be_withdrawn_until_an_answer_is_in_effect() {
     message.requests[0].events = vec![answer(day(13), Status::Acknowledged)];
     assert_eq!(
         message.withdraw_sent(None).unwrap_err(),
-        "GS-7K3QX has an answer recorded, so its record of sending cannot be withdrawn"
+        "HH-7K3QX has an answer recorded, so its record of sending cannot be withdrawn"
     );
     message.requests[0]
         .events
@@ -286,31 +286,31 @@ fn a_new_draft_replaces_the_unsent_one_to_the_same_or_a_dropped_address() {
         address: address.to_owned(),
         ..message(tag)
     };
-    let mut sent = to("GS-11111", &access.address);
+    let mut sent = to("HH-11111", &access.address);
     sent.sends = vec![SendRecord::Sent(email(day(10)))];
-    let mut elsewhere = to("GS-22222", &access.address);
+    let mut elsewhere = to("HH-22222", &access.address);
     elsewhere.entry = "cotality-au".to_owned();
     let state = state(vec![
         sent,
         elsewhere,
-        to("GS-33333", &marketing.address),
-        to("GS-44444", "old.address@myer.example"),
-        to("GS-55555", &access.address),
+        to("HH-33333", &marketing.address),
+        to("HH-44444", "old.address@myer.example"),
+        to("HH-55555", &access.address),
     ]);
     let found = |channel, claimed: &[&str]| {
         let claimed: Vec<String> = claimed.iter().map(|&t| t.to_owned()).collect();
         let found = state.draft_to_replace(entry, channel, &claimed);
         found.map(|m| m.tag.as_str())
     };
-    assert_eq!(found(access, &[]), Some("GS-55555"), "the same address");
-    assert_eq!(found(marketing, &[]), Some("GS-33333"));
+    assert_eq!(found(access, &[]), Some("HH-55555"), "the same address");
+    assert_eq!(found(marketing, &[]), Some("HH-33333"));
     assert_eq!(
-        found(access, &["GS-55555"]),
-        Some("GS-44444"),
+        found(access, &["HH-55555"]),
+        Some("HH-44444"),
         "then one to an address the entry no longer lists"
     );
     assert_eq!(
-        found(access, &["GS-55555", "GS-44444"]),
+        found(access, &["HH-55555", "HH-44444"]),
         None,
         "never a sent letter, another entry's or one to a channel still listed"
     );
@@ -318,19 +318,19 @@ fn a_new_draft_replaces_the_unsent_one_to_the_same_or_a_dropped_address() {
 
 #[test]
 fn problems_names_each_broken_rule() {
-    assert_eq!(state(vec![message("GS-7K3QX")]).problems(), [""; 0]);
+    assert_eq!(state(vec![message("HH-7K3QX")]).problems(), [""; 0]);
     let mut newer = state(Vec::new());
     newer.format = 3;
     assert_eq!(newer.problems(), ["format is 3, not 2"]);
 
-    let mut empty = message("GS-11111");
+    let mut empty = message("HH-11111");
     empty.requests.clear();
-    let mut doubled = message("GS-22222");
+    let mut doubled = message("HH-22222");
     doubled.requests[1].lever = Lever::App7NoMarketing;
     let broken = state(vec![
-        message("GS-7K3QX"),
+        message("HH-7K3QX"),
         message("gs-7k3qx"),
-        message("GS-7K3QX"),
+        message("HH-7K3QX"),
         empty,
         doubled,
     ]);
@@ -338,16 +338,16 @@ fn problems_names_each_broken_rule() {
         broken.problems(),
         [
             "message 2 has no valid tag",
-            "tag GS-7K3QX is used twice",
-            "GS-11111 holds no request",
-            "GS-22222 holds app7-no-marketing twice",
+            "tag HH-7K3QX is used twice",
+            "HH-11111 holds no request",
+            "HH-22222 holds app7-no-marketing twice",
         ]
     );
 }
 
 /// `sent_message` with `events` on its second request, and the same never sent.
 fn with(events: Vec<Event>) -> Message {
-    let mut message = sent_message("GS-7K3QX");
+    let mut message = sent_message("HH-7K3QX");
     message.requests[1].events = events;
     message
 }
@@ -376,9 +376,9 @@ fn reasoned(to: Status) -> Event {
 
 #[test]
 fn problems_names_records_that_contradict_each_other() {
-    let mut early = message("GS-7K3QX");
+    let mut early = message("HH-7K3QX");
     early.sends = vec![SendRecord::Sent(email(day(9)))];
-    let mut unsent_twice = sent_message("GS-7K3QX");
+    let mut unsent_twice = sent_message("HH-7K3QX");
     let withdrawn = SendRecord::Withdrawn { note: None };
     unsent_twice.sends.extend([withdrawn.clone(), withdrawn]);
     let of_message = [
@@ -415,11 +415,11 @@ fn problems_names_records_that_contradict_each_other() {
         (unsent(vec![extension(12, 30)]), no_send),
     ];
     for (message, problem) in of_message {
-        let expected = format!("GS-7K3QX {problem}");
+        let expected = format!("HH-7K3QX {problem}");
         assert_eq!(state(vec![message]).problems(), [expected]);
     }
     for (message, problem) in of_request {
-        let expected = format!("GS-7K3QX app7-source {problem}");
+        let expected = format!("HH-7K3QX app7-source {problem}");
         assert_eq!(state(vec![message]).problems(), [expected]);
     }
 }

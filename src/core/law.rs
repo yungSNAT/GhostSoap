@@ -200,19 +200,19 @@ pub fn law(lever: Lever) -> Law {
     }
 }
 
-/// One entry in the reply and excuse guide (`ghostsoap law --replies`).
+/// One entry in the reply and excuse guide (`hadeshelm law --replies`).
 #[derive(Debug, Clone, Copy)]
 pub struct ReplyGuide {
     /// `"status"` for a recorded reply status, or `"reason"` for a refusal `--reason`.
     pub kind: &'static str,
-    /// The state-file kebab-case name (set by `draft`, `sent` or `ghostsoap reply`, such as
+    /// The state-file kebab-case name (set by `draft`, `sent` or `hadeshelm reply`, such as
     /// `id-requested` or `small-business`).
     pub name: &'static str,
-    /// What the reply or ground means in Australian privacy law and GhostSoap.
+    /// What the reply or ground means in Australian privacy law and HadesHelm.
     pub meaning: &'static str,
     /// The legal basis or guideline that applies, if any.
     pub basis: Option<&'static str>,
-    /// What GhostSoap does and what to check or do next.
+    /// What HadesHelm does and what to check or do next.
     pub next: &'static str,
 }
 
@@ -224,7 +224,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             "drafted",
             "Recorded by `draft`; nothing has been sent yet.",
             None,
-            "Review and send the draft from your own mailbox, then run `ghostsoap sent <TAG>`; `status` lists it under 'action needed'.",
+            "Review and send the draft from your own mailbox, then run `hadeshelm sent <TAG>`; `status` lists it under 'action needed'.",
         ),
         Status::Sent => (
             "sent",
@@ -232,7 +232,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             Some(
                 "Deadlines run from the recorded send date, never the draft date; under APP 13.4 and APP 13.5, a request to associate a statement follows a correction refusal and its OAIC guide response period runs from the statement request itself when sent as a standalone post-refusal request (or from the recorded correction refusal when `app13-statement` was bundled conditionally with `app13`); statutory periods are counted under Acts Interpretation Act 1901 s 36.",
             ),
-            "Wait for a reply or record one with `ghostsoap reply <TAG> <status>`; `status` moves it from 'waiting' to 'overdue' once its statutory or OAIC guide date passes (business-day and undated deadlines never become overdue).",
+            "Wait for a reply or record one with `hadeshelm reply <TAG> <status>`; `status` moves it from 'waiting' to 'overdue' once its statutory or OAIC guide date passes (business-day and undated deadlines never become overdue).",
         ),
         Status::Acknowledged => (
             "acknowledged",
@@ -246,7 +246,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             Some(
                 "OAIC APP guidelines, paragraphs 12.15, 12.17 and 13.23 (for an access or correction request, an APP entity must be satisfied the request comes from you or an authorised representative, using proportionate minimum details or sighting before document copies).",
             ),
-            "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in GhostSoap), then record the follow-up outcome.",
+            "Check what details it already holds; provide proportionate verification yourself if appropriate (never store document numbers in HadesHelm), then record the follow-up outcome.",
         ),
         Status::ChargeQuoted => (
             "charge-quoted",
@@ -254,7 +254,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             Some(
                 "APP 7.7, APP 13.5(b), s 20K(6) and ss 20T(5) and 21V(5) must be free; under Spam Regulations 2021 s 7, using an unsubscribe address cannot require a premium service, cost more than the usual cost of using that kind of address via the same communication technology, or require a fee or other charge payable to the sender or a related person (ordinary periodic carriage charges of a carrier or carriage service provider sender excepted), an account with the sender, person who caused the message to be sent or authoriser, or personal information other than the address itself; APP 12.8 and s 21T(6) bar making-request charges and excessive access charges; s 20R(5) is free if no access request was made in the previous 3 months, otherwise s 20R(6) caps any access charge at not excessive and bars making-request charges.",
             ),
-            "Check the lever's charge rule with `ghostsoap law`: push back on any prohibited charge or excessive access charge, or decide whether to pay.",
+            "Check the lever's charge rule with `hadeshelm law`: push back on any prohibited charge or excessive access charge, or decide whether to pay.",
         ),
         Status::Fulfilled => (
             "fulfilled",
@@ -324,7 +324,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             Some(
                 "Complain to the business first unless the OAIC considers complaining to it was not appropriate (Privacy Act s 40(1A); OAIC guide generally 30 days; ss 20R, 20T, 21T and 21V excepted under s 40(1B)); OAIC guidance advises generally trying a covered recognised EDR scheme such as AFCA or the TIO first (not an unconditional statutory prerequisite, though the OAIC may decline under s 41(1)(dc) and (dd)), and the OAIC may decline complaints made more than 12 months after awareness (s 41(1)(c)); Spam Act breaches go to the ACMA.",
             ),
-            "Run `ghostsoap export --escalation <TAG>` to build an OAIC bundle (`status` lists it under 'waiting'); record `closed` or another outcome once resolved.",
+            "Run `hadeshelm export --escalation <TAG>` to build an OAIC bundle (`status` lists it under 'waiting'); record `closed` or another outcome once resolved.",
         ),
         Status::Closed => (
             "closed",
@@ -336,7 +336,7 @@ pub fn status_guide(status: Status) -> ReplyGuide {
             "abandoned",
             "You gave up on the request without a substantive answer (`status` moves it to 'abandoned').",
             None,
-            "Nothing left on this tag; use `ghostsoap reply <TAG> --withdraw status` only if recorded by mistake.",
+            "Nothing left on this tag; use `hadeshelm reply <TAG> --withdraw status` only if recorded by mistake.",
         ),
     };
     ReplyGuide {
@@ -389,7 +389,7 @@ pub fn reason_guide(reason: Reason) -> ReplyGuide {
             Some(
                 "APP 12.3 lists the 10 statutory refusal grounds for access; the OAIC APP guidelines, paragraphs 12.18, 12.21, 13.20 and 13.22, say an entity cannot mandate a particular form or require you to explain why you are asking.",
             ),
-            "Check the stated ground against `ghostsoap law`, then follow up, complain to the business or escalate.",
+            "Check the stated ground against `hadeshelm law`, then follow up, complain to the business or escalate.",
         ),
     };
     ReplyGuide {
@@ -401,7 +401,7 @@ pub fn reason_guide(reason: Reason) -> ReplyGuide {
     }
 }
 
-/// All reply statuses and refusal reasons in display order (`ghostsoap law --replies`).
+/// All reply statuses and refusal reasons in display order (`hadeshelm law --replies`).
 pub fn reply_guide() -> Vec<ReplyGuide> {
     Status::ALL
         .into_iter()

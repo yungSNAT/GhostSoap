@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `xtask no-network`: fail if the `ghostsoap` package could open a network connection.
+//! `xtask no-network`: fail if the `hadeshelm` package could open a network connection.
 //!
-//! The README promises that nothing leaves the machine from GhostSoap itself. CI already runs
+//! The README promises that nothing leaves the machine from HadesHelm itself. CI already runs
 //! the tests with only loopback; this check catches the promise breaking at review time
 //! instead: a network crate in the package's normal dependency tree, or socket use in its
 //! sources. Adding one on purpose (M5's SMTP) means editing this list in the same change.
@@ -113,7 +113,7 @@ fn read_if_present(path: &Path) -> io::Result<Option<String>> {
 pub fn run() -> ExitCode {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let output = Command::new(cargo)
-        .args(["tree", "--locked", "-e", "normal", "-p", "ghostsoap"])
+        .args(["tree", "--locked", "-e", "normal", "-p", "hadeshelm"])
         // Every feature and target, so a dependency for another platform or an optional
         // feature cannot slip past a run on this one.
         .args(["--all-features", "--target", "all"])
@@ -150,14 +150,14 @@ pub fn run() -> ExitCode {
     let crates = network_crates(&tree);
     let uses = socket_uses(&files);
     for name in &crates {
-        println!("network crate in ghostsoap's dependencies: {name}");
+        println!("network crate in hadeshelm's dependencies: {name}");
     }
     for at in &uses {
         println!("standard library networking at {at}");
     }
     if crates.is_empty() && uses.is_empty() {
         println!(
-            "ghostsoap has no network crate among its {} dependency lines and no socket use in {} files",
+            "hadeshelm has no network crate among its {} dependency lines and no socket use in {} files",
             tree.lines().count(),
             files.len()
         );
@@ -173,14 +173,14 @@ mod tests {
 
     #[test]
     fn flags_network_crates_once_each() {
-        let tree = "ghostsoap v0.1.0 (C:\\repo)\nage v0.12.1\nureq v3.5.0\nrustls v0.23.31\n\
+        let tree = "hadeshelm v0.1.0 (C:\\repo)\nage v0.12.1\nureq v3.5.0\nrustls v0.23.31\n\
                     ureq v3.5.0 (*)\n";
         assert_eq!(network_crates(tree), ["rustls", "ureq"]);
     }
 
     #[test]
     fn passes_a_tree_without_them() {
-        let tree = "ghostsoap v0.1.0\nage v0.12.1\nclap v4.6.7\nhyperloglog v0.1.0\n";
+        let tree = "hadeshelm v0.1.0\nage v0.12.1\nclap v4.6.7\nhyperloglog v0.1.0\n";
         assert!(network_crates(tree).is_empty());
     }
 

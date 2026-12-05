@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use jiff::civil::Date;
 use serde::Serialize;
 
-use crate::core::audit::{self, AuditEntry, AuditSummary, MANIFEST_HEADER};
+use crate::core::audit::{self, AuditEntry, AuditSummary, MANIFEST_HEADERS};
 use crate::core::letters;
 use crate::core::register::Entry;
 use crate::core::sha256;
@@ -369,9 +369,12 @@ fn write_escalation_bundle_with(
     })
 }
 
-/// Split `ghostsoap-escalation-<TAG>-YYYY-MM-DD` on its fixed 11-byte `-YYYY-MM-DD` suffix.
+/// Split `hadeshelm-escalation-<TAG>-YYYY-MM-DD` (or `ghostsoap-escalation-…`, the name
+/// before the rename to HadesHelm) on its fixed 11-byte `-YYYY-MM-DD` suffix.
 fn split_escalation_dir_name(name: &str) -> Option<(&str, &str)> {
-    let rest = name.strip_prefix("ghostsoap-escalation-")?;
+    let rest = name
+        .strip_prefix("hadeshelm-escalation-")
+        .or_else(|| name.strip_prefix("ghostsoap-escalation-"))?;
     if rest.len() <= 11 {
         return None;
     }
@@ -384,7 +387,7 @@ fn split_escalation_dir_name(name: &str) -> Option<(&str, &str)> {
     (letters::is_tag(tag) && Date::strptime("%Y-%m-%d", date).is_ok()).then_some((tag, date))
 }
 
-/// Whether `path` is a default-named GhostSoap escalation bundle folder inside the data dir.
+/// Whether `path` is a default-named HadesHelm escalation bundle folder inside the data dir.
 /// Fails closed (`Err`) if safe manifest opening is unsupported on this platform.
 fn is_escalation_bundle_dir_with(
     path: &Path,
@@ -398,13 +401,15 @@ fn is_escalation_bundle_dir_with(
         return Ok(false);
     }
     match read_manifest(&path.join("manifest.sha256")) {
-        Ok(bytes) => Ok(bytes.starts_with(MANIFEST_HEADER.as_bytes())),
+        Ok(bytes) => Ok(MANIFEST_HEADERS
+            .iter()
+            .any(|header| bytes.starts_with(header.as_bytes()))),
         Err(e) if e.kind() == io::ErrorKind::Unsupported => Err(e),
         Err(_) => Ok(false),
     }
 }
 
-/// Default-named GhostSoap escalation bundle folders in `dir`.
+/// Default-named HadesHelm escalation bundle folders in `dir`.
 pub fn own_escalation_bundles(dir: &Path) -> io::Result<Vec<PathBuf>> {
     own_escalation_bundles_with(dir, &read_regular_file)
 }
@@ -428,19 +433,19 @@ fn own_escalation_bundles_with(
     Ok(bundles)
 }
 
-/// Outcome of cleaning one GhostSoap escalation bundle directory during `forget`.
+/// Outcome of cleaning one HadesHelm escalation bundle directory during `forget`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanedBundle {
     pub deleted: usize,
     pub kept: Vec<String>,
 }
 
-/// Delete only GhostSoap's 3 known bundle files from `dir` (never following symlinks) and
+/// Delete only HadesHelm's 3 known bundle files from `dir` (never following symlinks) and
 /// remove `dir` only when empty. Any unrelated files are left untouched and reported.
 pub fn clean_escalation_bundle(dir: &Path) -> io::Result<CleanedBundle> {
     if !fs::symlink_metadata(dir)?.is_dir() {
         return Err(io::Error::other(
-            "it is no longer a folder, so GhostSoap leaves it alone",
+            "it is no longer a folder, so HadesHelm leaves it alone",
         ));
     }
     let mut deleted = 0usize;

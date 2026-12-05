@@ -43,7 +43,7 @@ fn a_manifest_error_leaves_no_unconfirmed_replacement_and_allows_retry() {
     let (output, blocked) = blocked_drafts(tmp.path());
 
     let error = refused(&draft_cotality(&home, &output, &["--lever", "app7-source"]));
-    assert!(error.contains(".ghostsoap-drafts"), "{error}");
+    assert!(error.contains(".hadeshelm-drafts"), "{error}");
     assert!(emls(&output).is_empty());
     assert_eq!(stored(&home).message(&tag).unwrap().sends, history);
     let backup = fs::read_dir(&drafts)
@@ -84,7 +84,7 @@ fn sent_refuses_a_letter_whose_draft_run_did_not_finish() {
         .collect::<Vec<_>>()
         .try_into()
         .unwrap();
-    let cleaned = done(&ghostsoap(
+    let cleaned = done(&hadeshelm(
         &home,
         &["clean", "--out", drafts.to_str().unwrap()],
         "",
@@ -175,7 +175,7 @@ fn a_changed_draft_stays_and_a_sent_letter_is_never_replaced() {
     let error = refused(&draft_cotality(&home, &drafts, &[]));
     assert!(
         error.contains(&format!(
-            "has the name of the earlier draft under {tag}, and GhostSoap cannot confirm it \
+            "has the name of the earlier draft under {tag}, and HadesHelm cannot confirm it \
              still holds the letter it wrote; move or delete it yourself, then draft again"
         )),
         "{error}"

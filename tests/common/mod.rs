@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Running ghostsoap against a data folder of the test's own.
+//! Running hadeshelm against a data folder of the test's own.
 
 use std::fs;
 use std::io::Write;
@@ -11,29 +11,29 @@ use std::process::{Command, Output, Stdio};
 
 pub const PASSPHRASE: &str = "present day, present time";
 
-/// Run ghostsoap with `GHOSTSOAP_HOME` set to `home` and `input` on standard input.
-pub fn ghostsoap(home: &Path, args: &[&str], input: &str) -> Output {
-    ghostsoap_with(home, args, input, &[])
+/// Run hadeshelm with `HADESHELM_HOME` set to `home` and `input` on standard input.
+pub fn hadeshelm(home: &Path, args: &[&str], input: &str) -> Output {
+    hadeshelm_with(home, args, input, &[])
 }
 
-/// As `ghostsoap`, with the environment variables `vars` also set for the child only.
-pub fn ghostsoap_with(home: &Path, args: &[&str], input: &str, vars: &[(&str, &Path)]) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+/// As `hadeshelm`, with the environment variables `vars` also set for the child only.
+pub fn hadeshelm_with(home: &Path, args: &[&str], input: &str, vars: &[(&str, &Path)]) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(args)
-        .env("GHOSTSOAP_HOME", home)
+        .env("HADESHELM_HOME", home)
         .envs(vars.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("run ghostsoap");
+        .expect("run hadeshelm");
     // A command that reads no input can exit before the write, closing the pipe; its output
     // and exit status are what the tests check, so a broken pipe here is not a failure.
     if let Err(e) = child.stdin.take().unwrap().write_all(input.as_bytes()) {
         assert_eq!(
             e.kind(),
             std::io::ErrorKind::BrokenPipe,
-            "write to ghostsoap: {e}"
+            "write to hadeshelm: {e}"
         );
     }
     child.wait_with_output().unwrap()
@@ -53,7 +53,7 @@ pub fn init_answers(passphrase: &str) -> String {
 }
 
 pub fn init(home: &Path) {
-    let out = ghostsoap(
+    let out = hadeshelm(
         home,
         &["init", "--passphrase-stdin"],
         &init_answers(PASSPHRASE),

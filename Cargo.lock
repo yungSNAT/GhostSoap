@@ -740,7 +740,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "ghostsoap"
+name = "group"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63"
+dependencies = [
+ "ff",
+ "rand_core",
+ "subtle",
+]
+
+[[package]]
+name = "hadeshelm"
 version = "0.1.0"
 dependencies = [
  "age",
@@ -755,17 +766,6 @@ dependencies = [
  "sha2 0.11.1",
  "tempfile",
  "toml 1.2.2+spec-1.1.0",
-]
-
-[[package]]
-name = "group"
-version = "0.13.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63"
-dependencies = [
- "ff",
- "rand_core",
- "subtle",
 ]
 
 [[package]]
@@ -2107,7 +2107,7 @@ dependencies = [
 name = "xtask"
 version = "0.0.0"
 dependencies = [
- "ghostsoap",
+ "hadeshelm",
  "serde_json",
  "tempfile",
  "toml 1.2.2+spec-1.1.0",
