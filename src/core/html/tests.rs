@@ -56,6 +56,51 @@ fn describes_each_field_without_its_value() {
 }
 
 #[test]
+fn a_label_never_holds_a_value_the_page_gives_a_field() {
+    let html = "<label>Note <textarea name=n>Kim, 12 High St</textarea></label>\
+        <label>State <select name=s><option>NSW<option>Passport</select> of residence</label>\
+        <label>Pick <input name=p list=l><datalist id=l><option>Secret</datalist></label>\
+        <label>Sum <output name=o>42</output></label>";
+    let found = fields(html);
+    let labels: Vec<&str> = found.iter().map(|f| f.label.as_str()).collect();
+    assert_eq!(labels, ["Note", "State of residence", "Pick"]);
+    let shown = format!("{found:?}");
+    for value in ["Kim", "NSW", "Passport", "Secret", "42"] {
+        assert!(!shown.contains(value), "{value} in {shown}");
+    }
+}
+
+#[test]
+fn an_empty_for_labels_nothing() {
+    let found = fields("<input name=a placeholder=Phone><label for=\"\">Other</label>");
+    assert_eq!(found[0].label, "Phone");
+}
+
+#[test]
+fn the_weekly_check_reads_type_as_written_and_only_inputs_have_a_kind() {
+    // As the weekly form check always has: `type` is not entity-decoded for its tests.
+    let html = "<input type=\"&#104;idden\" name=a><textarea type=hidden name=t></textarea>\
+        <textarea type=password name=p></textarea>";
+    assert_eq!(field_names(html), ["a", "p"]);
+    assert_eq!(fields(html)[1].kind, "");
+}
+
+#[test]
+fn many_fields_labels_and_fieldsets_read_in_linear_time() {
+    // Quadratic scanning would take minutes on this input.
+    let n = 100_000;
+    let mut html = "<fieldset>".repeat(n);
+    for i in 0..n {
+        html.push_str(&format!(
+            "<label for=i{i}>L</label><input id=i{i} name=n{i}>"
+        ));
+    }
+    let found = fields(&html);
+    assert_eq!(found.len(), n);
+    assert_eq!(found[n - 1].label, "L");
+}
+
+#[test]
 fn skips_controls_a_user_cannot_fill_in() {
     let html = "<input type=hidden name=email><input TYPE=\"Hidden\" name=a>\
         <input type=submit name=go><input type=reset name=r><input type=button name=b>\

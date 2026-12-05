@@ -10,6 +10,55 @@ fn asks(page: &FormPage) -> Vec<(&str, Option<Personal>, bool)> {
 }
 
 #[test]
+fn any_file_input_means_an_identity_document() {
+    for html in [
+        "<input type=file hidden>",
+        "<div hidden><input type=file name=proof></div>",
+        "<input type=\"&#102;ile\">",
+        "<fieldset disabled><input type=FILE name=doc></fieldset>",
+        "<input name=doc><input type=file name=doc disabled>",
+    ] {
+        assert!(read(html).identity_document, "{html}");
+    }
+    for html in [
+        "<!-- <input type=file> -->",
+        "<script>'<input type=file>'</script>",
+        "<textarea><input type=file></textarea>",
+        "<p>type=file</p>",
+    ] {
+        assert!(!read(html).identity_document, "{html}");
+    }
+}
+
+#[test]
+fn names_identity_documents_by_their_many_words() {
+    for words in [
+        "Photo ID",
+        "Proof of ID",
+        "id_card",
+        "Identification",
+        "Proof of your identity",
+        "Verify your identity",
+        "Birth certificate",
+        "Proof of age card",
+        "ImmiCard number",
+        "TFN",
+        "Utility bill",
+    ] {
+        let page = read(&format!("<input name=x aria-label=\"{words}\">"));
+        assert_eq!(
+            asks(&page),
+            [("x", Some(Personal::IdentityDocument), false)],
+            "{words}"
+        );
+    }
+    for words in ["Customer ID", "paid card", "user_id"] {
+        let page = read(&format!("<input name=x aria-label=\"{words}\">"));
+        assert_eq!(asks(&page), [("x", None, false)], "{words}");
+    }
+}
+
+#[test]
 fn reads_what_a_saved_form_asks_for() {
     let page = read(SAVED);
     assert_eq!(

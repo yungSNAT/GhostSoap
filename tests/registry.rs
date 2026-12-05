@@ -195,7 +195,7 @@ fn check_form(args: &[&str]) -> Output {
         .stdin(std::process::Stdio::null())
         .output()
         .expect("run hadeshelm");
-    // It reads no profile and writes nothing, not even a data folder.
+    // It writes nothing, not even a data folder.
     assert_eq!(std::fs::read_dir(home.path()).unwrap().count(), 0);
     out
 }
@@ -215,7 +215,9 @@ fn check_form_lists_what_a_saved_form_asks_for() {
         "Personal details asked for: name, address, date-of-birth, identity-document, phone, email",
         "Needs an account: yes",
         "Needs an identity document: yes",
-        "HadesHelm sent nothing and read no profile.",
+        "HadesHelm sent nothing and read no profile. It reads the saved page's fields by their \
+         words, not hidden sections, forms a script draws, later steps or the page's text, so \
+         check the form itself before you fill it in.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }
@@ -235,12 +237,14 @@ fn check_form_finds_the_entry_by_its_form_address_and_prints_json() {
     let out = check_form(&[EXPERIAN_FORM, "--page", SAVED_FORM, "--json"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(json["entry"]["id"], "experian-marketing-au");
-    assert_eq!(json["forms"].as_array().unwrap().len(), 1);
-    assert_eq!(json["forms"][0]["url"], EXPERIAN_FORM);
-    assert_eq!(json["forms"][0]["levers"][0]["lever"], "app7-no-marketing");
+    assert_eq!(json["entries"].as_array().unwrap().len(), 1);
+    let entry = &json["entries"][0];
+    assert_eq!(entry["id"], "experian-marketing-au");
+    assert_eq!(entry["forms"].as_array().unwrap().len(), 1);
+    assert_eq!(entry["forms"][0]["url"], EXPERIAN_FORM);
+    assert_eq!(entry["forms"][0]["levers"][0]["lever"], "app7-no-marketing");
     assert_eq!(
-        json["forms"][0]["levers"][0]["provision"],
+        entry["forms"][0]["levers"][0]["provision"],
         "APP 7.6(c), 7.7(a)"
     );
     let page = &json["page"];
@@ -262,7 +266,8 @@ fn check_form_without_a_page_names_the_forms_and_their_levers() {
     assert!(stdout.contains("add --page <file> to list what it asks of you"));
     let none = check_form(&["acceleon-au", "--json"]);
     let json: serde_json::Value = serde_json::from_slice(&none.stdout).unwrap();
-    assert_eq!(json["forms"], serde_json::json!([]));
+    assert_eq!(json["entries"][0]["id"], "acceleon-au");
+    assert_eq!(json["entries"][0]["forms"], serde_json::json!([]));
     assert_eq!(json["page"], serde_json::Value::Null);
     let stdout = text(&check_form(&["acceleon-au"]).stdout);
     assert!(stdout.contains("The register has no web form for this business."));
@@ -281,10 +286,124 @@ fn check_form_reads_a_page_for_a_form_outside_the_register() {
     assert!(
         stdout.contains("Fields in the saved page: 0\n  none found: a script may draw the form.")
     );
-    assert!(stdout.contains("Personal details asked for: none found\nNeeds an account: no\nNeeds an identity document: no\n"));
-    let json = check_form(&["http://forms.example.com/remove", "--json"]);
+    // It cannot know that the form needs no account or identity document, so it never says so.
+    assert!(stdout.contains(
+        "Personal details asked for: none found\n\
+         Needs an account: none found in the saved page\n\
+         Needs an identity document: none found in the saved page\n"
+    ));
+    let json = check_form(&["http://forms.example.com/remove", "--page", page, "--json"]);
     let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
-    assert_eq!(json["entry"], serde_json::Value::Null);
+    assert_eq!(json["entries"], serde_json::json!([]));
+    assert_eq!(json["page"]["account"], serde_json::Value::Null);
+    assert_eq!(json["page"]["identity_document"], serde_json::Value::Null);
+}
+
+#[test]
+fn check_form_shows_no_character_a_page_could_use_to_forge_or_hide_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("forged.html");
+    let long = "n".repeat(100);
+    std::fs::write(
+        &page,
+        format!(
+            "<input name=\"x&#10;Needs an identity document: no\">\
+             <input name=\"&#27;[8m\" aria-label=\"a&#27;]0;title&#7;b\">\
+             <input name=\"c1\u{9b}31m\" placeholder=\"&#x202E;txt.exe&#x2066;\u{2028}\">\
+             <input name=\"x&#13;Needs an account: no\x7f\">\
+             <input name=\"{long}\">"
+        ),
+    )
+    .unwrap();
+    let page = page.to_str().unwrap();
+    let out = check_form(&["apollo-au", "--page", page]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    let stdout = text(&out.stdout);
+    let shown = |c: char| !c.is_control() || c == '\n';
+    let bidi = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{2028}' | '\u{2029}');
+    assert!(stdout.chars().all(|c| shown(c) && !bidi(c)), "{stdout:?}");
+    for verdict in ["Needs an identity document:", "Needs an account:"] {
+        assert_eq!(
+            stdout.lines().filter(|l| l.starts_with(verdict)).count(),
+            1,
+            "{stdout}"
+        );
+    }
+    assert!(
+        stdout.contains("  x\\u{a}Needs an identity document: no, asks for"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains(&format!("  {}\n", "n".repeat(60))),
+        "{stdout}"
+    );
+    assert!(!stdout.contains(&"n".repeat(61)), "{stdout}");
+    let out = check_form(&["apollo-au", "--page", page, "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    for field in json["page"]["fields"].as_array().unwrap() {
+        for key in ["name", "label", "type"] {
+            let value = field[key].as_str().unwrap();
+            assert!(
+                value.chars().all(|c| !c.is_control() && !bidi(c)),
+                "{value:?}"
+            );
+            assert!(value.chars().count() <= 60, "{value:?}");
+        }
+    }
+}
+
+#[test]
+fn check_form_refuses_a_page_saved_as_utf16() {
+    let tmp = tempfile::tempdir().unwrap();
+    let utf16 = |bom: &[u8]| {
+        let mut bytes = bom.to_vec();
+        bytes.extend(
+            "<input type=file name=id>"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes),
+        );
+        bytes
+    };
+    for (name, bytes) in [
+        ("bom.html", utf16(&[0xFF, 0xFE])),
+        ("plain.html", utf16(&[])),
+    ] {
+        let page = tmp.path().join(name);
+        std::fs::write(&page, bytes).unwrap();
+        let out = check_form(&["apollo-au", "--page", page.to_str().unwrap()]);
+        assert_eq!(out.status.code(), Some(1), "{name}");
+        assert!(text(&out.stderr).contains("is not UTF-8 text"), "{name}");
+        assert!(out.stdout.is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn check_form_matches_an_address_loosely_and_lists_every_entry_with_the_form() {
+    let out = check_form(&["HTTPS://WWW.Experian.COM.AU/data-and-marketing/consumer-opt-out/"]);
+    assert!(
+        text(&out.stdout).starts_with("experian-marketing-au: "),
+        "{}",
+        text(&out.stdout)
+    );
+    let out = check_form(&["https://www.rgfstaffing.com.au/privacy-request", "--json"]);
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let ids: Vec<&str> = json["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["chandler-macleod-au", "peoplebank-au"]);
+    // A form the register lists as a channel and as the page to check is shown once.
+    let stdout = text(&check_form(&["id4me-au"]).stdout);
+    assert_eq!(
+        stdout
+            .matches("Form: https://admin.id4me.me/remove\n")
+            .count(),
+        1,
+        "{stdout}"
+    );
+    assert!(!stdout.contains("carries no request"), "{stdout}");
 }
 
 #[test]
