@@ -25,7 +25,8 @@ const MANIFEST: &str = ".hadeshelm-drafts";
 /// The manifest's name before the rename to HadesHelm: read when `MANIFEST` is missing, and
 /// removed once its records are saved under `MANIFEST`.
 const LEGACY_MANIFEST: &str = ".ghostsoap-drafts";
-const LOCK: &str = ".hadeshelm-drafts.lock";
+// GhostSoap and HadesHelm must lock the same draft folder with the same name.
+const LOCK: &str = ".ghostsoap-drafts.lock";
 const PENDING: &str = "pending";
 
 /// What `clean` did.
@@ -69,13 +70,15 @@ pub fn write(dir: &Path, name: &str, text: &str) -> io::Result<PathBuf> {
             format!("{} already exists", path.display()),
         ));
     }
+    let mut records = read_manifest(dir)?;
+    set_record(&mut records, &sha256(text.as_bytes()), name);
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
     let mut file = private_file(OpenOptions::new().write(true).create_new(true)).open(&tmp)?;
     // From here the temporary file is this call's own, so it may remove it.
     let published = file
         .write_all(text.as_bytes())
         .and_then(|()| file.sync_all())
-        .and_then(|()| add_record(dir, &sha256(text.as_bytes()), name))
+        .and_then(|()| save_manifest(dir, &records))
         .and_then(|()| fs::hard_link(&tmp, &path).map_err(|e| link_failure(e, &path)));
     drop(file);
     let _ = fs::remove_file(&tmp);
@@ -124,20 +127,16 @@ fn set_record(records: &mut Vec<Record>, first: &str, name: &str) {
     records.push((first.to_owned(), name.to_owned()));
 }
 
-fn add_record(dir: &Path, first: &str, name: &str) -> io::Result<()> {
-    let mut records = read_manifest(dir)?;
-    set_record(&mut records, first, name);
-    save_manifest(dir, &records)
-}
-
 /// The manifest's records, the last for each name winning; none if it is missing. Refuses a
-/// symbolic link or anything but a plain file at its name.
+/// symbolic link, anything but a plain file at its name, or both manifest names together.
 fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
-    let mut path = dir.join(MANIFEST);
-    if fs::symlink_metadata(&path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
-        path = dir.join(LEGACY_MANIFEST);
-    }
-    match fs::symlink_metadata(&path) {
+    let current = dir.join(MANIFEST);
+    let legacy = dir.join(LEGACY_MANIFEST);
+    let (path, metadata) = match fs::symlink_metadata(&current) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => (&legacy, fs::symlink_metadata(&legacy)),
+        metadata => (&current, metadata),
+    };
+    match metadata {
         Ok(meta) if !meta.is_file() => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -148,8 +147,18 @@ fn read_manifest(dir: &Path) -> io::Result<Vec<Record>> {
         Err(e) => return Err(e),
         Ok(_) => {}
     }
+    if path == &current && entry_present(&legacy)? {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "{} contains both draft manifests ({MANIFEST} and {LEGACY_MANIFEST}). \
+                 Use a separate draft folder with --out for new drafts.",
+                dir.display()
+            ),
+        ));
+    }
     let mut records = Vec::new();
-    for (first, name) in fs::read_to_string(&path)?
+    for (first, name) in fs::read_to_string(path)?
         .lines()
         .filter_map(|l| l.split_once(' '))
         .filter(|&(_, name)| is_draft(name))
@@ -375,7 +384,7 @@ fn report_unlisted(dir: &Path, listed: &[String], cleaned: &mut Cleaned) -> io::
 
 /// Check all earlier drafts before the first deletion in a redraft batch.
 pub(crate) fn can_remove(dir: &Path, name: &str) -> io::Result<bool> {
-    if !draft_present(&dir.join(name))? {
+    if !entry_present(&dir.join(name))? {
         return Ok(true);
     }
     check_private(dir)?;
@@ -391,7 +400,7 @@ enum DraftStatus {
     Changed,
 }
 
-fn draft_present(path: &Path) -> io::Result<bool> {
+fn entry_present(path: &Path) -> io::Result<bool> {
     match fs::symlink_metadata(path) {
         Err(e)
             if matches!(
@@ -488,7 +497,7 @@ pub(crate) struct Redraft {
 
 impl Redraft {
     pub(crate) fn stage(&mut self, dir: &Path, name: &str) -> io::Result<()> {
-        if !draft_present(&dir.join(name))? {
+        if !entry_present(&dir.join(name))? {
             return Ok(());
         }
         if !self.locks.contains_key(dir) {

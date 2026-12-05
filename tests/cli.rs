@@ -145,7 +145,10 @@ fn clean_resolves_the_platform_data_folder_and_reports_missing_settings() {
     }
     .join("drafts");
     let mut command = Command::new(env!("CARGO_BIN_EXE_hadeshelm"));
-    command.args(["clean"]).env_remove("HADESHELM_HOME");
+    command
+        .args(["clean"])
+        .env_remove("HADESHELM_HOME")
+        .env_remove("GHOSTSOAP_HOME");
     let out = command
         .env("LOCALAPPDATA", tmp.path())
         .env("HOME", tmp.path())

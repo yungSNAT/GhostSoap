@@ -27,6 +27,8 @@ HadesHelm is a free, local-first tool that helps people in Australia reclaim the
 
 HadesHelm was called GhostSoap until December 2026. Old links to `github.com/yungSNAT/GhostSoap` redirect here, but the old site address does not, so use [yungsnat.github.io/HadesHelm](https://yungsnat.github.io/HadesHelm/). The command is now `hadeshelm`. What GhostSoap saved keeps working: if there is no HadesHelm data folder, HadesHelm uses the GhostSoap one; `GHOSTSOAP_HOME` still works when `HADESHELM_HOME` is not set; `GS-` tags in letters you already sent are still recognised, though new letters get `HH-` tags; and `forget`, `clean` and `audit` still recognise GhostSoap's drafts, exports, escalation bundles and hash chain.
 
+If a draft folder contains manifests from both versions, HadesHelm leaves the drafts and both manifests in place. Use a separate `--out` folder for new drafts.
+
 ## Install
 
 There is no prebuilt download yet, so you need [Git](https://git-scm.com/) and [Rust](https://rustup.rs/). This builds HadesHelm and shows what it would send. It needs none of your details and sends nothing.

@@ -16,7 +16,13 @@ fn in_data_folder(home: Option<&std::path::Path>, args: &[&str], input: &str) ->
     use std::io::Write;
     let mut command = Command::new(env!("CARGO_BIN_EXE_hadeshelm"));
     command.args(args);
-    for name in ["HADESHELM_HOME", "LOCALAPPDATA", "HOME", "XDG_DATA_HOME"] {
+    for name in [
+        "HADESHELM_HOME",
+        "GHOSTSOAP_HOME",
+        "LOCALAPPDATA",
+        "HOME",
+        "XDG_DATA_HOME",
+    ] {
         command.env_remove(name);
     }
     if let Some(home) = home {

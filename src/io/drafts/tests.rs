@@ -8,6 +8,12 @@ use super::*;
 
 mod remove;
 
+fn add_record(dir: &Path, first: &str, name: &str) -> io::Result<()> {
+    let mut records = read_manifest(dir)?;
+    set_record(&mut records, first, name);
+    save_manifest(dir, &records)
+}
+
 #[test]
 fn drafts_ignore_other_extensions_and_report_filesystem_errors() {
     let dir = tempfile::tempdir().unwrap();
@@ -349,19 +355,18 @@ fn a_draft_never_replaces_a_file_and_leftovers_stay_reported() {
 }
 
 #[test]
-fn a_held_lock_stops_write_and_clean() {
+fn the_ghostsoap_lock_stops_write_clean_and_redraft() {
     let dir = tempfile::tempdir().unwrap();
     let drafts = dir.path().join("drafts");
     write(&drafts, "a-HH-11111.eml", "x").unwrap();
-    fs::write(drafts.join(LOCK), "").unwrap();
+    let lock = drafts.join(".ghostsoap-drafts.lock");
+    fs::write(&lock, "").unwrap();
     let err = write(&drafts, "b-HH-22222.eml", "y").unwrap_err();
     assert!(err.to_string().contains("another HadesHelm"), "{err}");
     assert!(clean(&drafts, true).is_err());
+    assert!(Redraft::default().stage(&drafts, "a-HH-11111.eml").is_err());
     assert!(drafts.join("a-HH-11111.eml").exists());
-    assert!(
-        drafts.join(LOCK).exists(),
-        "someone else's lock is left alone"
-    );
+    assert!(lock.exists(), "someone else's lock is left alone");
 }
 
 #[cfg(unix)]
@@ -414,7 +419,7 @@ fn draft_checks_report_errors_other_than_a_missing_draft() {
     let path = write(&drafts, name, "letter").unwrap();
     // A name longer than the file system allows cannot be looked up at all.
     let long = format!("{}-HH-11111.eml", "a".repeat(300));
-    let err = draft_present(&drafts.join(&long)).unwrap_err();
+    let err = entry_present(&drafts.join(&long)).unwrap_err();
     assert_ne!(err.kind(), io::ErrorKind::NotFound);
     assert!(draft_status(&drafts, &long, &[]).is_err());
 
@@ -459,6 +464,39 @@ fn a_manifest_from_before_the_rename_is_read_and_then_replaced() {
     let cleaned = clean(&drafts, true).unwrap();
     assert_eq!(cleaned.deleted, 2);
     assert!(!drafts.exists());
+}
+
+#[test]
+fn both_manifest_names_stop_draft_changes_without_losing_receipts() {
+    let dir = tempfile::tempdir().unwrap();
+    let drafts = private_folder(dir.path());
+    let old = "example-au-GS-ABCDE.eml";
+    let new = "example-au-HH-FGHJK.eml";
+    let old_record = format!("{} {old}\n", sha256(b"old letter"));
+    let new_record = format!("{} {new}\n", sha256(b"new letter"));
+    fs::write(drafts.join(old), "old letter").unwrap();
+    fs::write(drafts.join(new), "new letter").unwrap();
+    fs::write(drafts.join(LEGACY_MANIFEST), &old_record).unwrap();
+    fs::write(drafts.join(MANIFEST), &new_record).unwrap();
+
+    for error in [
+        write(&drafts, "example-au-HH-22222.eml", "another letter").unwrap_err(),
+        clean(&drafts, true).unwrap_err(),
+        can_remove(&drafts, old).unwrap_err(),
+        Redraft::default().stage(&drafts, new).unwrap_err(),
+    ] {
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        assert!(error.to_string().contains("both draft manifests"));
+    }
+    for (name, expected) in [
+        (old, "old letter"),
+        (new, "new letter"),
+        (LEGACY_MANIFEST, &old_record),
+        (MANIFEST, &new_record),
+    ] {
+        assert_eq!(fs::read_to_string(drafts.join(name)).unwrap(), expected);
+    }
+    assert_eq!(fs::read_dir(&drafts).unwrap().count(), 4);
 }
 
 #[test]
