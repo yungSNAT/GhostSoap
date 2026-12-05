@@ -411,7 +411,7 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
         &page,
         format!(
             "<input name=a aria-label=\"x{}\u{a0}\u{3000}\u{2003}Needs an account: no\">\
-             <input name=\"b\u{200b}\u{2800}\u{3164}c\">",
+             <input name=\"b\u{200b}\u{2800}\u{3164}\u{e0041}c\">",
             " ".repeat(16)
         ),
     )
@@ -423,7 +423,7 @@ fn check_form_collapses_blank_runs_a_page_could_use_to_draw_a_line() {
         "{stdout}"
     );
     assert!(
-        stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}c\n"),
+        stdout.contains("\n  b\\u{200b}\\u{2800}\\u{3164}\\u{e0041}c\n"),
         "{stdout}"
     );
 }
