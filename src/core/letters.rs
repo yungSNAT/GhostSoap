@@ -108,7 +108,7 @@ pub struct Request<'a> {
     pub levers: &'a [Lever],
     pub detail: Option<&'a str>,
     pub date: Date,
-    /// Such as `GS-7K3QX`.
+    /// Such as `HH-7K3QX`.
     pub tag: &'a str,
 }
 
@@ -315,27 +315,46 @@ pub(crate) fn percent_encode(text: &str) -> String {
 /// Crockford base32: no I, L, O or U, so a tag read aloud or retyped is hard to get wrong.
 const TAG_ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-/// A request tag such as `GS-7K3QX` from 64 random bits, in Crockford base32.
+/// The prefix of the tags `tag` makes.
+pub const TAG_PREFIX: &str = "HH-";
+/// The prefix of tags made before the rename to HadesHelm, still read as tags: letters
+/// already sent carry them, and replies quote them.
+const LEGACY_TAG_PREFIX: &str = "GS-";
+
+/// A request tag such as `HH-7K3QX` from 64 random bits, in Crockford base32.
 pub fn tag(random: u64) -> String {
     let code: String = (0..5)
         .map(|i| char::from(TAG_ALPHABET[((random >> (i * 5)) & 31) as usize]))
         .collect();
-    format!("GS-{code}")
+    format!("{TAG_PREFIX}{code}")
 }
 
-/// Whether `tag` is a tag as `tag` makes them.
+/// The code after a tag's prefix, `HH-` or the earlier `GS-`.
+fn tag_code(tag: &str) -> Option<&str> {
+    tag.strip_prefix(TAG_PREFIX)
+        .or_else(|| tag.strip_prefix(LEGACY_TAG_PREFIX))
+}
+
+/// Whether `tag` is a tag as `tag` makes them, or as it made them before the rename.
 pub fn is_tag(tag: &str) -> bool {
-    tag.strip_prefix("GS-")
+    tag_code(tag)
         .is_some_and(|code| code.len() == 5 && code.bytes().all(|b| TAG_ALPHABET.contains(&b)))
 }
 
 /// The tag a user typed, as `tag` would have made it: brackets and case do not matter, and
-/// the letters Crockford base32 leaves out read as the digits they resemble.
+/// the letters Crockford base32 leaves out read as the digits they resemble. A `GS-` tag
+/// from before the rename stays a `GS-` tag.
 pub fn normalise_tag(typed: &str) -> String {
     let typed = typed.trim().trim_start_matches('[').trim_end_matches(']');
     let upper = typed.to_ascii_uppercase();
-    match upper.strip_prefix("GS-") {
-        Some(code) => format!("GS-{}", code.replace(['I', 'L'], "1").replace('O', "0")),
+    match tag_code(&upper) {
+        Some(code) => {
+            let prefix = &upper[..upper.len() - code.len()];
+            format!(
+                "{prefix}{}",
+                code.replace(['I', 'L'], "1").replace('O', "0")
+            )
+        }
         None => upper,
     }
 }
@@ -397,7 +416,7 @@ mod tests {
         Letter {
             kind: ChannelKind::Email,
             to: "privacy@example.com.au".to_owned(),
-            subject: "Privacy Act request [GS-TEST1]".to_owned(),
+            subject: "Privacy Act request [HH-TEST1]".to_owned(),
             body: body.to_owned(),
         }
     }
@@ -406,7 +425,7 @@ mod tests {
     fn eml_is_an_unsent_draft_with_crlf_lines() {
         let eml = eml(&letter("Hello\nWorld"));
         assert!(eml.starts_with(
-            "To: privacy@example.com.au\r\nSubject: Privacy Act request [GS-TEST1]\r\nX-Unsent: 1\r\n"
+            "To: privacy@example.com.au\r\nSubject: Privacy Act request [HH-TEST1]\r\nX-Unsent: 1\r\n"
         ));
         assert!(eml.ends_with("\r\n\r\nHello\r\nWorld\r\n"));
         assert!(!eml.contains("From:"));
@@ -417,7 +436,7 @@ mod tests {
         let link = mailto(&letter("Café & co\n50%")).unwrap();
         assert_eq!(
             link,
-            "mailto:privacy@example.com.au?subject=Privacy%20Act%20request%20%5BGS-TEST1%5D\
+            "mailto:privacy@example.com.au?subject=Privacy%20Act%20request%20%5BHH-TEST1%5D\
              &body=Caf%C3%A9%20%26%20co%0D%0A50%25"
         );
         assert_eq!(mailto(&letter(&"x".repeat(2000))), None);
@@ -445,43 +464,51 @@ mod tests {
         );
         assert_eq!(
             fields,
-            "subject=Privacy%20Act%20request%20%5BGS-TEST1%5D&body=Hello"
+            "subject=Privacy%20Act%20request%20%5BHH-TEST1%5D&body=Hello"
         );
     }
 
     #[test]
     fn tags_use_crockford_base32() {
-        assert_eq!(tag(0), "GS-00000");
-        assert_eq!(tag(u64::MAX), "GS-ZZZZZ");
-        assert_eq!(tag(1 | (31 << 20)), "GS-1000Z");
+        assert_eq!(tag(0), "HH-00000");
+        assert_eq!(tag(u64::MAX), "HH-ZZZZZ");
+        assert_eq!(tag(1 | (31 << 20)), "HH-1000Z");
     }
 
     #[test]
     fn a_typed_tag_reads_as_the_tag_in_the_subject_line() {
-        for typed in ["GS-7K3QX", "[GS-7K3QX]", " gs-7k3qx\n", "[gs-7k3qx"] {
+        for typed in ["HH-7K3QX", "[HH-7K3QX]", " hh-7k3qx\n", "[hh-7k3qx"] {
+            assert_eq!(normalise_tag(typed), "HH-7K3QX", "{typed:?}");
+        }
+        assert_eq!(normalise_tag("hh-o1Li0"), "HH-01110");
+        // A tag from before the rename to HadesHelm keeps its prefix.
+        for typed in ["GS-7K3QX", "[gs-7k3qx]"] {
             assert_eq!(normalise_tag(typed), "GS-7K3QX", "{typed:?}");
         }
         assert_eq!(normalise_tag("gs-o1Li0"), "GS-01110");
+        assert_eq!(normalise_tag("HHé"), "HHé");
         assert_eq!(
             normalise_tag("cotality"),
             "COTALITY",
             "not a tag, and left so"
         );
-        for tag in ["GS-7K3QX", "GS-00000", "GS-ZZZZZ"] {
+        for tag in ["HH-7K3QX", "HH-00000", "HH-ZZZZZ", "GS-7K3QX"] {
             assert!(is_tag(tag), "{tag}");
         }
         for not in [
-            "GS-7K3Q",
-            "GS-7K3QXX",
-            "GS-7K3QI",
+            "HH-7K3Q",
+            "HH-7K3QXX",
+            "HH-7K3QI",
+            "HH-7K3QU",
+            "hh-7k3qx",
             "GS-7K3QU",
-            "gs-7k3qx",
             "7K3QX",
             "XX-7K3QX",
         ] {
             assert!(!is_tag(not), "{not}");
         }
-        assert!(is_tag(&normalise_tag("gs-7k3qi")), "I reads as 1");
-        assert!(!is_tag(&normalise_tag("gs-7k3qu")), "U resembles no digit");
+        assert!(is_tag(&normalise_tag("hh-7k3qi")), "I reads as 1");
+        assert!(!is_tag(&normalise_tag("hh-7k3qu")), "U resembles no digit");
+        assert!(is_tag(&normalise_tag("gs-7k3qi")), "a GS- tag too");
     }
 }

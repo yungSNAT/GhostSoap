@@ -84,14 +84,14 @@ pub(super) fn reply(args: &ReplyArgs) -> Result<(), String> {
 pub(super) fn bounce_report(entry: &str, channel: ChannelKind) -> String {
     let title = format!("Bounced: {entry} by {}", channel.label());
     let body = format!(
-        "A letter GhostSoap prepared for `{entry}` by {} came back undelivered, so the \
+        "A letter HadesHelm prepared for `{entry}` by {} came back undelivered, so the \
          register's address may be out of date.",
         channel.label()
     );
     format!(
         "\nThe register's address may be out of date. To tell its maintainers, open this \
          public issue and remove anything about you before submitting:\n\
-         https://github.com/yungSNAT/GhostSoap/issues/new?title={}&body={}",
+         https://github.com/yungSNAT/HadesHelm/issues/new?title={}&body={}",
         letters::percent_encode(&title),
         letters::percent_encode(&body)
     )
@@ -172,7 +172,7 @@ pub(super) fn status(due_only: bool, passphrase_stdin: bool) -> Result<(), Strin
     if rows.is_empty() {
         println!(
             "Nothing tracked yet: no letter has been drafted, so these counts are not an \
-             all-clear. `ghostsoap plan` shows the letters it would draft."
+             all-clear. `hadeshelm plan` shows the letters it would draft."
         );
         return Ok(());
     }
@@ -188,7 +188,7 @@ pub(super) fn status(due_only: bool, passphrase_stdin: bool) -> Result<(), Strin
     if rows.iter().any(|row| matches!(row.1, Due::Statutory(_))) {
         println!(
             "A law's last day is moved past a weekend; a public holiday where the business acts \
-             moves it to the next working day, which GhostSoap does not know (Acts \
+             moves it to the next working day, which HadesHelm does not know (Acts \
              Interpretation Act 1901 s 36(2))."
         );
     }
@@ -212,7 +212,7 @@ pub(super) fn checklist(args: &ChecklistArgs) -> Result<(), String> {
         .find(|id| !items.iter().any(|i| i.id == **id))
     {
         return Err(format!(
-            "no checklist item is called {unknown}; `ghostsoap checklist --no-passphrase` \
+            "no checklist item is called {unknown}; `hadeshelm checklist --no-passphrase` \
              lists them"
         ));
     }
@@ -250,7 +250,7 @@ pub(super) fn show_checklist(
     let dir = state::data_dir().map_err(|e| e.to_string())?;
     let marks = if args.no_passphrase || !state::state_path(&dir).exists() {
         eprintln!(
-            "Progress is not shown. It is kept in your encrypted state once `ghostsoap init` \
+            "Progress is not shown. It is kept in your encrypted state once `hadeshelm init` \
              has run."
         );
         None
@@ -336,8 +336,8 @@ pub(super) fn checklist_item(
         out += &format!("- {}: {} (checked {})\n", link.name, link.url, link.checked);
     }
     out + &format!(
-        "\nWhen it is done: ghostsoap checklist done {id}\n\
-         If it is not for you: ghostsoap checklist not-for-me {id}\n",
+        "\nWhen it is done: hadeshelm checklist done {id}\n\
+         If it is not for you: hadeshelm checklist not-for-me {id}\n",
         id = item.id
     )
 }

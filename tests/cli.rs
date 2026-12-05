@@ -4,11 +4,11 @@
 
 use std::process::{Command, Output};
 
-fn ghostsoap(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+fn hadeshelm(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(args)
         .output()
-        .expect("run ghostsoap")
+        .expect("run hadeshelm")
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -17,23 +17,23 @@ fn text(bytes: &[u8]) -> String {
 
 #[test]
 fn help_prints_usage() {
-    let out = ghostsoap(&["--help"]);
+    let out = hadeshelm(&["--help"]);
     assert_eq!(out.status.code(), Some(0));
     let stdout = text(&out.stdout);
-    assert!(stdout.contains("Usage: ghostsoap"));
+    assert!(stdout.contains("Usage: hadeshelm"));
     assert!(stdout.contains("Copyright 2026 Ryan Duguid. No warranty."));
     assert!(stdout.contains("AGPL-3.0-or-later with additional terms (see NOTICE)."));
-    assert!(stdout.contains("https://github.com/yungSNAT/GhostSoap/blob/main/LICENSE"));
+    assert!(stdout.contains("https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE"));
     assert!(out.stderr.is_empty());
 }
 
 #[test]
 fn version_prints_name_and_version() {
-    let out = ghostsoap(&["--version"]);
+    let out = hadeshelm(&["--version"]);
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(
         text(&out.stdout).trim(),
-        format!("ghostsoap {}", env!("CARGO_PKG_VERSION"))
+        format!("hadeshelm {}", env!("CARGO_PKG_VERSION"))
     );
 }
 
@@ -59,31 +59,31 @@ fn release_notes_open_with_the_package_version() {
 
 #[test]
 fn no_arguments_prints_help() {
-    let out = ghostsoap(&[]);
+    let out = hadeshelm(&[]);
     assert_eq!(out.status.code(), Some(0));
-    assert!(text(&out.stdout).contains("Usage: ghostsoap"));
+    assert!(text(&out.stdout).contains("Usage: hadeshelm"));
 }
 
 #[test]
 fn unknown_flag_is_a_usage_error() {
-    let out = ghostsoap(&["--no-such-flag"]);
+    let out = hadeshelm(&["--no-such-flag"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(out.stdout.is_empty());
     assert!(text(&out.stderr).contains("unexpected argument '--no-such-flag'"));
 }
 
 fn json_of(args: &[&str]) -> serde_json::Value {
-    let out = ghostsoap(args);
+    let out = hadeshelm(args);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     serde_json::from_slice(&out.stdout).expect("stdout is one JSON document")
 }
 
-/// `ghostsoap check` on a file holding `bytes`.
+/// `hadeshelm check` on a file holding `bytes`.
 fn check_bytes(bytes: &[u8]) -> Output {
     let tmp = tempfile::tempdir().unwrap();
     let path = tmp.path().join("draft.txt");
     std::fs::write(&path, bytes).unwrap();
-    ghostsoap(&["check", path.to_str().unwrap()])
+    hadeshelm(&["check", path.to_str().unwrap()])
 }
 
 /// Every run, flagged, refused or failed, says what the check cannot show.
@@ -123,9 +123,9 @@ fn check_accepts_plain_text_with_an_unclosed_angle_bracket() {
 #[test]
 fn init_reports_end_of_input_without_creating_a_profile() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+    let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(["init", "--passphrase-stdin"])
-        .env("GHOSTSOAP_HOME", tmp.path())
+        .env("HADESHELM_HOME", tmp.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1), "{}", text(&out.stderr));
@@ -137,15 +137,18 @@ fn init_reports_end_of_input_without_creating_a_profile() {
 fn clean_resolves_the_platform_data_folder_and_reports_missing_settings() {
     let tmp = tempfile::tempdir().unwrap();
     let expected = if cfg!(windows) {
-        tmp.path().join("GhostSoap")
+        tmp.path().join("HadesHelm")
     } else if cfg!(target_os = "macos") {
-        tmp.path().join("Library/Application Support/GhostSoap")
+        tmp.path().join("Library/Application Support/HadesHelm")
     } else {
-        tmp.path().join("ghostsoap")
+        tmp.path().join("hadeshelm")
     }
     .join("drafts");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_ghostsoap"));
-    command.args(["clean"]).env_remove("GHOSTSOAP_HOME");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_hadeshelm"));
+    command
+        .args(["clean"])
+        .env_remove("HADESHELM_HOME")
+        .env_remove("GHOSTSOAP_HOME");
     let out = command
         .env("LOCALAPPDATA", tmp.path())
         .env("HOME", tmp.path())
@@ -161,7 +164,7 @@ fn clean_resolves_the_platform_data_folder_and_reports_missing_settings() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
-    assert!(text(&out.stderr).contains("cannot find a data directory; set GHOSTSOAP_HOME"));
+    assert!(text(&out.stderr).contains("cannot find a data directory; set HADESHELM_HOME"));
     assert!(std::fs::read_dir(tmp.path()).unwrap().next().is_none());
 }
 
@@ -220,7 +223,7 @@ fn check_refuses_text_it_cannot_match_and_reports_no_count() {
 
 #[test]
 fn check_help_states_the_exit_status() {
-    let out = ghostsoap(&["check", "--help"]);
+    let out = hadeshelm(&["check", "--help"]);
     assert_eq!(out.status.code(), Some(0));
     let stdout = text(&out.stdout);
     assert!(
@@ -234,7 +237,7 @@ fn check_help_states_the_exit_status() {
 #[test]
 fn check_reports_a_file_it_cannot_read() {
     for out in [
-        ghostsoap(&["check", "no-such-file.txt"]),
+        hadeshelm(&["check", "no-such-file.txt"]),
         check_bytes(&[0xff, 0xfe, 0x00]),
     ] {
         assert_eq!(out.status.code(), Some(1));
@@ -268,7 +271,7 @@ fn plan_json_lists_steps_with_their_levers() {
 
 #[test]
 fn plan_json_never_echoes_detail_text() {
-    let out = ghostsoap(&[
+    let out = hadeshelm(&[
         "plan",
         "--entry",
         "equifax-au",
@@ -302,7 +305,7 @@ fn plan_json_carries_the_access_warning() {
 
 #[test]
 fn plan_json_error_stays_off_stdout() {
-    let out = ghostsoap(&["plan", "--entry", "no-such-entry", "--json"]);
+    let out = hadeshelm(&["plan", "--entry", "no-such-entry", "--json"]);
     assert_eq!(out.status.code(), Some(1));
     assert!(out.stdout.is_empty());
     assert!(text(&out.stderr).starts_with("error: "));
@@ -315,7 +318,7 @@ fn plan_text_names_the_channel_and_prints_the_access_warning() {
     json_args.push("--json");
     let plan = json_of(&json_args);
     let step = &plan["steps"][0];
-    let out = ghostsoap(&args);
+    let out = hadeshelm(&args);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     assert!(stdout.contains(&format!(
@@ -338,10 +341,10 @@ fn plan_and_draft_both_explain_when_no_lever_applies() {
     assert!(reason.contains("none of the chosen levers applies"));
     let tmp = tempfile::tempdir().unwrap();
     for subcommand in ["plan", "draft"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+        let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
             .arg(subcommand)
             .args(args)
-            .env("GHOSTSOAP_HOME", tmp.path())
+            .env("HADESHELM_HOME", tmp.path())
             .output()
             .unwrap();
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
@@ -353,9 +356,9 @@ fn plan_and_draft_both_explain_when_no_lever_applies() {
 #[test]
 fn draft_shows_an_overseas_manual_step_without_a_profile() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+    let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(["draft", "--entry", "infotracer-au", "--copy"])
-        .env("GHOSTSOAP_HOME", tmp.path())
+        .env("HADESHELM_HOME", tmp.path())
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
@@ -465,13 +468,13 @@ fn plan_json_keeps_the_overseas_caveat_of_the_text_output() {
     let note = plan["steps"][0]["note"].as_str().expect("note");
     assert!(note.contains("has not established"));
     assert!(note.contains("(Privacy Act section 5B(1A) and (3))"));
-    let out = ghostsoap(&["plan", "--entry", "infotracer-au"]);
+    let out = hadeshelm(&["plan", "--entry", "infotracer-au"]);
     assert!(text(&out.stdout).contains(note));
 }
 
 #[test]
 fn an_overseas_entry_with_only_an_email_is_told_to_email_it() {
-    let out = ghostsoap(&["plan", "--entry", "infotracer-au"]);
+    let out = hadeshelm(&["plan", "--entry", "infotracer-au"]);
     assert!(
         text(&out.stdout).contains("then email its own opt-out address privacy@infotracer.com"),
         "{}",
@@ -529,7 +532,7 @@ fn registry_list_kind_keeps_only_entries_of_that_kind() {
         .collect();
     assert_eq!(got, want);
     assert!(some["packs"].as_array().unwrap().is_empty());
-    let out = ghostsoap(&["registry", "list", "--kind", "people-search"]);
+    let out = hadeshelm(&["registry", "list", "--kind", "people-search"]);
     let stdout = text(&out.stdout);
     assert!(!stdout.contains("pack    "));
     assert_eq!(stdout.lines().count(), want.len());
@@ -537,7 +540,7 @@ fn registry_list_kind_keeps_only_entries_of_that_kind() {
 
 #[test]
 fn registry_list_kind_rejects_an_unknown_kind_and_names_the_valid_ones() {
-    let out = ghostsoap(&["registry", "list", "--kind", "bank"]);
+    let out = hadeshelm(&["registry", "list", "--kind", "bank"]);
     assert_ne!(out.status.code(), Some(0));
     let err = text(&out.stderr);
     assert!(
@@ -549,7 +552,7 @@ fn registry_list_kind_rejects_an_unknown_kind_and_names_the_valid_ones() {
 #[test]
 fn registry_list_text_prints_pack_counts_and_entry_names() {
     let list = json_of(&["registry", "list", "--json"]);
-    let out = ghostsoap(&["registry", "list"]);
+    let out = hadeshelm(&["registry", "list"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     for pack in list["packs"].as_array().unwrap() {
@@ -591,7 +594,7 @@ fn plan_json_tells_people_search_and_other_overseas_entries_apart() {
 
 #[test]
 fn a_reader_that_stops_early_is_not_an_error() {
-    // As `ghostsoap law | head -1` leaves it: the reading end is closed before the output.
+    // As `hadeshelm law | head -1` leaves it: the reading end is closed before the output.
     let (reader, writer) = std::io::pipe().expect("make a pipe");
     drop(reader);
     for args in [
@@ -600,11 +603,11 @@ fn a_reader_that_stops_early_is_not_an_error() {
         &["plan", "--pack", "start-here"],
         &["completions", "bash"],
     ] {
-        let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+        let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
             .args(args)
             .stdout(writer.try_clone().expect("share the pipe"))
             .output()
-            .expect("run ghostsoap");
+            .expect("run hadeshelm");
         assert_eq!(
             out.status.code(),
             Some(0),
@@ -618,18 +621,18 @@ fn a_reader_that_stops_early_is_not_an_error() {
 #[test]
 fn completions_print_a_script_for_each_supported_shell() {
     for shell in ["bash", "elvish", "fish", "powershell", "zsh"] {
-        let out = ghostsoap(&["completions", shell]);
+        let out = hadeshelm(&["completions", shell]);
         assert_eq!(out.status.code(), Some(0), "{shell}: {}", text(&out.stderr));
         assert!(out.stderr.is_empty(), "{shell}: {}", text(&out.stderr));
         let stdout = text(&out.stdout);
-        assert!(stdout.contains("ghostsoap"), "{shell}: {stdout}");
+        assert!(stdout.contains("hadeshelm"), "{shell}: {stdout}");
         assert!(stdout.contains("completions"), "{shell}: {stdout}");
     }
 }
 
 #[test]
 fn completions_rejects_an_unknown_shell() {
-    let out = ghostsoap(&["completions", "tcsh"]);
+    let out = hadeshelm(&["completions", "tcsh"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(out.stdout.is_empty());
     let stderr = text(&out.stderr);

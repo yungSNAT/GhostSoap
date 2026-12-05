@@ -8,6 +8,7 @@ use super::*;
 use crate::core::register::{ChannelKind, Lever};
 use crate::core::tracker::{Message, Request};
 
+mod discovery;
 mod export;
 
 fn profile() -> Profile {
@@ -48,11 +49,14 @@ fn a_held_lock_stops_a_write() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
     let err = create(dir.path(), &State::new(profile()), secret("pass phrase")).unwrap_err();
-    assert!(err.to_string().contains("another GhostSoap is writing"));
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     assert!(!state_path(dir.path()).exists());
 }
 
-/// A state file written by `ghostsoap init` at M2 (main at 2286400, format 1).
+/// A state file written by `hadeshelm init` at M2 (main at 2286400, format 1).
 const M2_FILE: &[u8] = include_bytes!("../../../tests/fixtures/state/format-1.age");
 const M2_PASSPHRASE: &str = "present day, present time";
 
@@ -101,7 +105,7 @@ fn put(dir: &Path, text: &str, passphrase: &str) {
 #[test]
 fn a_fixed_period_written_as_days_reads_as_the_kind_its_lever_has() {
     let mut state = State::new(profile());
-    let mut letter = message("GS-7K3QX");
+    let mut letter = message("HH-7K3QX");
     letter.requests = vec![
         Request::new(Lever::S20rAccess),
         Request::new(Lever::S20tCorrection),
@@ -125,7 +129,7 @@ fn a_fixed_period_written_as_days_reads_as_the_kind_its_lever_has() {
         assert_eq!(
             decode(&wrong).unwrap_err().to_string(),
             format!(
-                "cannot read the state: GS-7K3QX {lever} has a deadline kind its lever's \
+                "cannot read the state: HH-7K3QX {lever} has a deadline kind its lever's \
                      law does not give"
             )
         );
@@ -172,10 +176,10 @@ fn an_m2_file_reads_as_format_2_and_the_first_change_replaces_it() {
         "a change that changes nothing writes nothing"
     );
 
-    update(dir.path(), m2(), add("GS-7K3QX")).unwrap();
+    update(dir.path(), m2(), add("HH-7K3QX")).unwrap();
     assert_ne!(fs::read(&path).unwrap(), M2_FILE);
     let state = load(dir.path(), m2()).unwrap();
-    assert_eq!(state.messages, [message("GS-7K3QX")]);
+    assert_eq!(state.messages, [message("HH-7K3QX")]);
     assert_eq!(state.profile, profile, "and unchanged by the first write");
     let left: Vec<_> = fs::read_dir(dir.path())
         .unwrap()
@@ -190,18 +194,18 @@ fn a_draft_is_handed_over_after_save_and_before_the_next_writer() {
     update_then(
         dir.path(),
         m2(),
-        add("GS-7K3QX"),
+        add("HH-7K3QX"),
         |_| {},
         |(), _| {
             let state = load(dir.path(), m2()).unwrap();
-            assert!(state.message("GS-7K3QX").is_some());
-            let competing = update(dir.path(), m2(), add("GS-00AZ9")).unwrap_err();
+            assert!(state.message("HH-7K3QX").is_some());
+            let competing = update(dir.path(), m2(), add("HH-00AZ9")).unwrap_err();
             assert_eq!(competing.kind(), io::ErrorKind::AlreadyExists);
             Ok(())
         },
     )
     .unwrap();
-    update(dir.path(), m2(), add("GS-00AZ9")).unwrap();
+    update(dir.path(), m2(), add("HH-00AZ9")).unwrap();
 }
 
 #[test]
@@ -209,7 +213,7 @@ fn what_the_handover_changes_is_saved_only_once_it_succeeds() {
     let dir = m2_home();
     let unfinished = || load(dir.path(), m2()).unwrap().messages[0].unfinished;
     let start = |state: &mut State| {
-        let mut message = message("GS-7K3QX");
+        let mut message = message("HH-7K3QX");
         message.unfinished = true;
         state.messages.push(message);
         Ok(())
@@ -254,26 +258,29 @@ fn a_failed_migration_leaves_the_m2_file_as_it_was() {
     let unchanged = |why: &str| assert_eq!(fs::read(&path).unwrap(), M2_FILE, "{why}");
 
     let err = update(dir.path(), m2(), |state| {
-        state.messages.push(message("GS-7K3QX"));
+        state.messages.push(message("HH-7K3QX"));
         Err::<(), _>("the change failed".to_owned())
     })
     .unwrap_err();
     assert_eq!(err.to_string(), "the change failed");
     unchanged("a change that fails");
 
-    let err = update(dir.path(), secret("not the passphrase"), add("GS-7K3QX")).unwrap_err();
+    let err = update(dir.path(), secret("not the passphrase"), add("HH-7K3QX")).unwrap_err();
     assert_eq!(err.to_string(), "wrong passphrase");
     unchanged("a wrong passphrase");
 
     fs::write(dir.path().join(LOCK_FILE), "").unwrap();
-    let err = update(dir.path(), m2(), add("GS-7K3QX")).unwrap_err();
-    assert!(err.to_string().contains("another GhostSoap is writing"));
+    let err = update(dir.path(), m2(), add("HH-7K3QX")).unwrap_err();
+    assert!(
+        err.to_string()
+            .contains("another HadesHelm or GhostSoap process is writing")
+    );
     unchanged("a held lock");
     fs::remove_file(dir.path().join(LOCK_FILE)).unwrap();
 
     // A folder sits where the new file is first written, so the write fails.
     fs::create_dir(path.with_extension("age.tmp")).unwrap();
-    update(dir.path(), m2(), add("GS-7K3QX")).unwrap_err();
+    update(dir.path(), m2(), add("HH-7K3QX")).unwrap_err();
     unchanged("a write that fails");
     assert!(!dir.path().join(LOCK_FILE).exists(), "the lock is released");
 }
@@ -286,13 +293,13 @@ fn a_link_at_the_temporary_name_is_replaced_not_written_through() {
     let canary = dir.path().join("canary.txt");
     fs::write(&canary, "unchanged").unwrap();
     fs::hard_link(&canary, &tmp).unwrap();
-    update(dir.path(), m2(), add("GS-7K3QX")).unwrap();
+    update(dir.path(), m2(), add("HH-7K3QX")).unwrap();
     assert_eq!(fs::read_to_string(&canary).unwrap(), "unchanged");
     assert!(!tmp.exists());
 
     // A link to the state itself: the state must hold the old or the new, never neither.
     fs::hard_link(&path, &tmp).unwrap();
-    update(dir.path(), m2(), add("GS-00AZ9")).unwrap();
+    update(dir.path(), m2(), add("HH-00AZ9")).unwrap();
     assert!(!tmp.exists());
     assert_eq!(load(dir.path(), m2()).unwrap().messages.len(), 2);
 }
@@ -307,7 +314,7 @@ fn a_failure_after_the_rename_says_the_state_was_saved() {
     let mode = |mode| fs::set_permissions(dir.path(), fs::Permissions::from_mode(mode));
     mode(0o300).unwrap();
     let readable = fs::read_dir(dir.path()).is_ok();
-    let result = (!readable).then(|| update(dir.path(), m2(), add("GS-7K3QX")));
+    let result = (!readable).then(|| update(dir.path(), m2(), add("HH-7K3QX")));
     mode(0o700).unwrap();
     // Root reads any folder, so the flush cannot be made to fail this way.
     let Some(result) = result else { return };
@@ -317,7 +324,7 @@ fn a_failure_after_the_rename_says_the_state_was_saved() {
         "{err}"
     );
     let state = load(dir.path(), m2()).unwrap();
-    assert_eq!(state.messages, [message("GS-7K3QX")], "and it reads back");
+    assert_eq!(state.messages, [message("HH-7K3QX")], "and it reads back");
     assert!(!dir.path().join(LOCK_FILE).exists());
 }
 
@@ -327,13 +334,13 @@ fn a_state_that_would_not_load_is_never_written() {
     let err = update(dir.path(), m2(), |state| {
         state
             .messages
-            .extend([message("GS-7K3QX"), message("GS-7K3QX")]);
+            .extend([message("HH-7K3QX"), message("HH-7K3QX")]);
         Ok(())
     })
     .unwrap_err();
     assert_eq!(
         err.to_string(),
-        "tag GS-7K3QX is used twice; nothing was saved"
+        "tag HH-7K3QX is used twice; nothing was saved"
     );
     assert_eq!(fs::read(state_path(dir.path())).unwrap(), M2_FILE);
 }
@@ -358,11 +365,11 @@ fn a_newer_format_is_refused_and_left_alone() {
     let text = "format = 3\nlater = true\n\n[profile]\nfull_name = \"Lara Croft\"\n";
     put(dir.path(), text, "correct horse");
     let before = fs::read(state_path(dir.path())).unwrap();
-    let expected = "state format 3 is newer than this version of GhostSoap reads (format 2); \
-                        upgrade GhostSoap";
+    let expected = "state format 3 is newer than this version of HadesHelm reads (format 2); \
+                        upgrade HadesHelm";
     let err = load(dir.path(), secret("correct horse")).unwrap_err();
     assert_eq!(err.to_string(), expected);
-    let err = update(dir.path(), secret("correct horse"), add("GS-7K3QX")).unwrap_err();
+    let err = update(dir.path(), secret("correct horse"), add("HH-7K3QX")).unwrap_err();
     assert_eq!(err.to_string(), expected);
     assert_eq!(fs::read(state_path(dir.path())).unwrap(), before);
 }
@@ -400,7 +407,7 @@ fn a_state_file_holding_a_broken_rule_is_refused() {
     let mut state = State::new(profile());
     state
         .messages
-        .extend([message("GS-7K3QX"), message("GS-7K3QX")]);
+        .extend([message("HH-7K3QX"), message("HH-7K3QX")]);
     put(
         dir.path(),
         &toml::to_string(&state).unwrap(),
@@ -409,7 +416,7 @@ fn a_state_file_holding_a_broken_rule_is_refused() {
     let err = load(dir.path(), secret("correct horse")).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "cannot read the state: tag GS-7K3QX is used twice"
+        "cannot read the state: tag HH-7K3QX is used twice"
     );
 }
 
@@ -417,45 +424,9 @@ fn a_state_file_holding_a_broken_rule_is_refused() {
 fn update_without_a_state_says_to_run_init() {
     let dir = tempfile::tempdir().unwrap();
     for home in [dir.path().to_owned(), dir.path().join("absent")] {
-        let err = update(&home, secret("correct horse"), add("GS-7K3QX")).unwrap_err();
-        assert!(err.to_string().contains("run `ghostsoap init` first"));
+        let err = update(&home, secret("correct horse"), add("HH-7K3QX")).unwrap_err();
+        assert!(err.to_string().contains("run `hadeshelm init` first"));
         assert!(!home.join(LOCK_FILE).exists());
-    }
-}
-
-#[test]
-fn linux_falls_back_to_the_home_folder_without_xdg_data_home() {
-    let vars = |name: &str| (name == "HOME").then(|| "home".into());
-    assert_eq!(
-        data_dir_for("linux", vars).unwrap(),
-        Path::new("home/.local/share/ghostsoap")
-    );
-}
-
-#[test]
-fn data_directory_uses_the_platform_and_explicit_override() {
-    let env = std::collections::BTreeMap::from([
-        ("LOCALAPPDATA", "appdata"),
-        ("HOME", "home"),
-        ("XDG_DATA_HOME", "xdg"),
-        ("GHOSTSOAP_HOME", ""),
-    ]);
-    let vars = |name: &str| env.get(name).map(std::ffi::OsString::from);
-    for (os, parent, rest) in [
-        ("windows", "appdata", "GhostSoap"),
-        ("macos", "home", "Library/Application Support/GhostSoap"),
-        ("linux", "xdg", "ghostsoap"),
-    ] {
-        assert_eq!(
-            data_dir_for(os, vars).unwrap(),
-            Path::new(parent).join(rest)
-        );
-        assert_eq!(
-            data_dir_for(os, |name| (name == "GHOSTSOAP_HOME")
-                .then(|| "override".into()))
-            .unwrap(),
-            Path::new("override")
-        );
     }
 }
 

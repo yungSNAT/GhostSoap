@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-"""Builds GhostSoapLetter.ttf, which `draft --format pdf` embeds for a letter Courier cannot show.
+"""Builds HadesHelmLetter.ttf, which `draft --format pdf` embeds for a letter Courier cannot show.
 
 It merges 2 SIL OFL 1.1 fonts (see OFL-NotoSans.txt and OFL-NotoSansSC.txt), instanced at
 weight 400 and cut to the characters below, then renamed as a modified version:
@@ -100,7 +100,7 @@ def main():
     """Builds the font from the 2 source files beside this script."""
     here = os.path.dirname(os.path.abspath(__file__))
     sans, sc = (checked(os.path.join(here, name)) for name in SOURCES)
-    out = os.path.join(here, "GhostSoapLetter.ttf")
+    out = os.path.join(here, "HadesHelmLetter.ttf")
     alphabets = ranges(
         (0x20, 0x7E), (0xA0, 0x24F), (0x2B0, 0x2FF), (0x1E00, 0x1EFF), (0x370, 0x3FF),
         (0x400, 0x52F), (0x2000, 0x206F), (0x20A0, 0x20CF), (0x2100, 0x214F),
@@ -127,8 +127,8 @@ def main():
         "Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
         0, 3, 1, 0x409,
     )
-    for name_id, text in [(1, "GhostSoap Letter"), (2, "Regular"), (3, "GhostSoap Letter Regular"),
-                          (4, "GhostSoap Letter"), (6, "GhostSoapLetter")]:
+    for name_id, text in [(1, "HadesHelm Letter"), (2, "Regular"), (3, "HadesHelm Letter Regular"),
+                          (4, "HadesHelm Letter"), (6, "HadesHelmLetter")]:
         names.setName(text, name_id, 3, 1, 0x409)
     merged["post"].formatType = 3.0
     # Noto Sans's dates, so a rebuild is byte for byte the same.

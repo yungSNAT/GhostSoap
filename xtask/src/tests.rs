@@ -87,14 +87,14 @@ fn reports_a_law_with_a_version_the_table_has_not_read() {
 fn the_plan_and_the_law_table_record_every_version_read() {
     let plan = include_str!("../../docs/plan.md");
     assert!(LAWS.iter().all(|(_, _, read)| plan.contains(read)));
-    let pins: Vec<&str> = ghostsoap::core::law::SOURCES
+    let pins: Vec<&str> = hadeshelm::core::law::SOURCES
         .iter()
         .flat_map(|s| s.split([' ', ',']))
         .filter(|word| word.starts_with("C20") || word.starts_with("F20"))
         .collect();
     assert_eq!(pins.len(), 6);
     assert!(pins.iter().all(|pin| LAWS.iter().any(|law| law.2 == *pin)));
-    assert!(ghostsoap::core::law::STATUS[0].contains(LAWS[0].2));
+    assert!(hadeshelm::core::law::STATUS[0].contains(LAWS[0].2));
 }
 
 fn stale_page(url: &str) -> LegalPage<'_> {

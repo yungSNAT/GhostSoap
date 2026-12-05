@@ -13,7 +13,7 @@ fn two_entry_chain() -> Vec<AuditEntry> {
     append(
         &mut chain,
         date(2026, 11, 20),
-        "GS-TEST1",
+        "HH-TEST1",
         "broker-au",
         AuditKind::Sent,
         send_detail(date(2026, 11, 20), ChannelKind::Email, false),
@@ -21,7 +21,7 @@ fn two_entry_chain() -> Vec<AuditEntry> {
     append(
         &mut chain,
         date(2026, 11, 24),
-        "GS-TEST1",
+        "HH-TEST1",
         "broker-au",
         AuditKind::Escalation,
         reply_detail(
@@ -192,7 +192,7 @@ levers = ["app7-no-marketing", "s20r-access", "spam-unsubscribe"]
 
 fn sample_message() -> Message {
     Message {
-        tag: "GS-TEST1".to_owned(),
+        tag: "HH-TEST1".to_owned(),
         entry: "demo-broker-au".to_owned(),
         channel: ChannelKind::Email,
         address: "privacy@example.com".to_owned(),
@@ -226,7 +226,7 @@ fn escalation_summary_covers_unsent_and_sent_states() {
     append(
         &mut chain,
         date(2026, 10, 10),
-        "GS-TEST1",
+        "HH-TEST1",
         "demo-broker-au",
         AuditKind::Sent,
         send_detail(date(2026, 10, 10), ChannelKind::Email, false),

@@ -10,7 +10,7 @@
 //! that begins after a day does not include it (s 36(1) item 6); one that starts on a day
 //! includes it (item 2). If the last day is a Saturday, a Sunday or a holiday, the thing
 //! may be done on the next day that is none of them (s 36(2)). A holiday there is a public
-//! holiday in the place the thing is to be done, which GhostSoap does not know, so only
+//! holiday in the place the thing is to be done, which HadesHelm does not know, so only
 //! weekends move a date here, and every statutory date is shown with that limit.
 
 use jiff::ToSpan;
@@ -28,7 +28,7 @@ pub enum Due {
     Statutory(Date),
     /// The OAIC's general guide to a reasonable period. Passing it is not a breach.
     Guide(Date),
-    /// The law sets a period GhostSoap cannot date: the Spam Act's business days depend on
+    /// The law sets a period HadesHelm cannot date: the Spam Act's business days depend on
     /// public holidays where the message was sent.
     Unknown,
     /// No date: the law sets none, or the period has not started.
@@ -130,7 +130,7 @@ mod tests {
     /// A letter drafted on 31 October carrying `levers`, sent on `sent` if given.
     fn letter(levers: &[Lever], sent: Option<Date>) -> Message {
         Message {
-            tag: "GS-7K3QX".to_owned(),
+            tag: "HH-7K3QX".to_owned(),
             entry: "equifax-au".to_owned(),
             channel: ChannelKind::Email,
             address: "privacy@example.com.au".to_owned(),

@@ -144,7 +144,7 @@ pub(super) fn email_changes(
 /// either way, like a stale `verified_at`; an unreadable register or entry exits 1.
 pub(super) fn emails_changed(base: &Path, head: &Path) -> ExitCode {
     let load = |dir: &Path| {
-        ghostsoap::io::register::load(dir)
+        hadeshelm::io::register::load(dir)
             .map_err(|e| eprintln!("error: cannot read {}: {e}", dir.display()))
     };
     let (Ok(base_files), Ok(head_files)) = (load(base), load(head)) else {

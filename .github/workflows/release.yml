@@ -1,6 +1,6 @@
 name: Release
 
-# A v* tag on main's head publishes ghostsoap through release-policy's binary
+# A v* tag on main's head publishes hadeshelm through release-policy's binary
 # family: Linux (x86_64 and arm64, static), macOS (x86_64 and arm64) and
 # Windows (x86_64 and arm64) executables, source archives, SBOMs, SHA256SUMS
 # and signed provenance in one immutable release. VERSION, Cargo.toml and the
@@ -46,9 +46,9 @@ jobs:
       id-token: write # Obtain the OIDC identity required to sign attestations.
     uses: ryanduguid/release-policy/.github/workflows/release-binary.yml@ffbeffd5ff595b9b2fcaa885395ffb21108aaa2b # canaries.json binary family pin
     with:
-      artifact-stem: ghostsoap
-      binary: ghostsoap
-      # The executable carries fonts/GhostSoapLetter.ttf, whose SIL OFL 1.1 licence travels with it.
+      artifact-stem: hadeshelm
+      binary: hadeshelm
+      # The executable carries fonts/HadesHelmLetter.ttf, whose SIL OFL 1.1 licence travels with it.
       data-files: |
         LICENSE-DATA
         fonts/OFL-NotoSans.txt

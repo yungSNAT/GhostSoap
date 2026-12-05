@@ -1,5 +1,5 @@
 To: privacy@example.com.au
-Subject: Unsubscribe request [GS-TEST1]
+Subject: Unsubscribe request [HH-TEST1]
 
 25 October 2026
 
@@ -36,4 +36,4 @@ Communications and Media Authority (ACMA).
 Yours faithfully
 James McGill
 
-Reference: [GS-TEST1]
+Reference: [HH-TEST1]

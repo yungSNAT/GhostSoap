@@ -17,7 +17,7 @@ alias_names = []
 previous_addresses = []
 
 [[messages]]
-tag = "GS-7K3QX"
+tag = "HH-7K3QX"
 entry = "cotality-au"
 channel = "email"
 address = "privacy@example.com.au"
@@ -25,7 +25,7 @@ drafted = "2026-11-10"
 
 [messages.draft]
 folder = "/home/lara/drafts"
-name = "cotality-au-GS-7K3QX.eml"
+name = "cotality-au-HH-7K3QX.eml"
 
 [[messages.sends]]
 kind = "sent"
@@ -107,7 +107,7 @@ letter_version = 1
 [messages.requests.deadline.reasonable]
 
 [[messages]]
-tag = "GS-00AZ9"
+tag = "HH-00AZ9"
 entry = "cotality-au"
 channel = "web-form"
 address = "privacy@example.com.au"
@@ -133,10 +133,10 @@ mark = "not-for-me"
 
 /// The first message `FORMAT_2` holds, before its requests are set.
 fn sent_twice() -> Message {
-    let mut message = sent_message("GS-7K3QX");
+    let mut message = sent_message("HH-7K3QX");
     message.draft = Some(DraftFile {
         folder: "/home/lara/drafts".to_owned(),
-        name: "cotality-au-GS-7K3QX.eml".to_owned(),
+        name: "cotality-au-HH-7K3QX.eml".to_owned(),
     });
     message.sends.extend([
         SendRecord::Withdrawn {
@@ -185,7 +185,7 @@ fn every_record() -> State {
         request(Lever::App11Destroy, 1, Deadline::NotStated),
         request(Lever::S21tAccess, 1, no_guide),
     ];
-    let mut copied = message("GS-00AZ9");
+    let mut copied = message("HH-00AZ9");
     copied.channel = ChannelKind::WebForm;
     copied.requests.truncate(1);
     State {

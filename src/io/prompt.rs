@@ -88,7 +88,7 @@ impl Input {
                 .collect()
         };
         eprintln!(
-            "GhostSoap puts only the details each business needs into its letters. \
+            "HadesHelm puts only the details each business needs into its letters. \
              Leave a question blank to skip it."
         );
         Ok(Profile {

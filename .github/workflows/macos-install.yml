@@ -1,6 +1,6 @@
 name: macOS install
 
-# Follow the README's Install section on macOS: build and install GhostSoap with cargo,
+# Follow the README's Install section on macOS: build and install HadesHelm with cargo,
 # run the command it gives and check the output starts as the README says it does.
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
     runs-on: macos-latest
     steps:
-      # Stands in for the README's `git clone` and `cd GhostSoap`.
+      # Stands in for the README's `git clone` and `cd HadesHelm`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -35,6 +35,6 @@ jobs:
             inside && /^```/ { exit }
             inside { print }' README.md > expected.txt
           test -s expected.txt
-          ghostsoap plan --pack start-here > plan.txt
+          hadeshelm plan --pack start-here > plan.txt
           head -n "$(wc -l < expected.txt)" plan.txt > actual.txt
           diff -u expected.txt actual.txt

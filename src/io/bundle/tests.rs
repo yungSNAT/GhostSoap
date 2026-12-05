@@ -19,7 +19,7 @@ fn sample_state() -> State {
         ..Profile::default()
     });
     state.messages.push(Message {
-        tag: "GS-TEST1".to_owned(),
+        tag: "HH-TEST1".to_owned(),
         entry: "cotality-au".to_owned(),
         channel: ChannelKind::Email,
         address: "privacy@example.com".to_owned(),
@@ -36,7 +36,7 @@ fn sample_state() -> State {
     audit::append(
         &mut state.audit,
         date(2026, 11, 2),
-        "GS-TEST1",
+        "HH-TEST1",
         "cotality-au",
         AuditKind::Sent,
         audit::send_detail(date(2026, 11, 2), ChannelKind::Email, false),
@@ -91,7 +91,7 @@ fn interleaved_state() -> State {
     audit::append(
         &mut state.audit,
         date(2026, 11, 3),
-        "GS-OTHR2",
+        "HH-OTHR2",
         "hays-au",
         AuditKind::Sent,
         audit::send_detail(date(2026, 11, 3), ChannelKind::Email, false),
@@ -99,7 +99,7 @@ fn interleaved_state() -> State {
     audit::append(
         &mut state.audit,
         date(2026, 11, 4),
-        "GS-TEST1",
+        "HH-TEST1",
         "cotality-au",
         AuditKind::Escalation,
         audit::reply_detail(
@@ -120,7 +120,7 @@ fn escalation_bundle_emits_audit_excerpt_for_interleaved_tags() {
     let state = interleaved_state();
     let bundle_dir = tmp.path().join("escalation");
     let receipt =
-        write_escalation_bundle(&bundle_dir, &state, "GS-TEST1", None, date(2026, 11, 24)).unwrap();
+        write_escalation_bundle(&bundle_dir, &state, "HH-TEST1", None, date(2026, 11, 24)).unwrap();
     let record_toml = fs::read_to_string(bundle_dir.join("record.toml")).unwrap();
     assert!(record_toml.contains("[[audit_excerpt]]"));
     assert!(record_toml.contains("audit_excerpt_note ="));
@@ -142,7 +142,7 @@ fn escalation_bundle_rolls_back_cleanly_and_reports_leftovers() {
     let err = write_escalation_bundle_with(
         &fail_clean,
         &state,
-        "GS-TEST1",
+        "HH-TEST1",
         None,
         date(2026, 11, 24),
         |p, b| {
@@ -165,7 +165,7 @@ fn escalation_bundle_rolls_back_cleanly_and_reports_leftovers() {
     let err = write_escalation_bundle_with(
         &fail_leftover,
         &state,
-        "GS-TEST1",
+        "HH-TEST1",
         None,
         date(2026, 11, 24),
         |p, b| {
@@ -196,15 +196,15 @@ fn escalation_bundle_errors_and_manifest_tampering_are_detected() {
     let bundle_dir = tmp.path().join("escalation");
 
     assert_eq!(
-        write_escalation_bundle(&bundle_dir, &state, "GS-NOPE1", None, date(2026, 11, 24))
+        write_escalation_bundle(&bundle_dir, &state, "HH-NOPE1", None, date(2026, 11, 24))
             .unwrap_err()
             .kind(),
         io::ErrorKind::NotFound
     );
     let receipt =
-        write_escalation_bundle(&bundle_dir, &state, "GS-TEST1", None, date(2026, 11, 24)).unwrap();
+        write_escalation_bundle(&bundle_dir, &state, "HH-TEST1", None, date(2026, 11, 24)).unwrap();
     assert_eq!(
-        write_escalation_bundle(&bundle_dir, &state, "GS-TEST1", None, date(2026, 11, 24))
+        write_escalation_bundle(&bundle_dir, &state, "HH-TEST1", None, date(2026, 11, 24))
             .unwrap_err()
             .kind(),
         io::ErrorKind::AlreadyExists
@@ -273,7 +273,7 @@ fn unix_symlink_rejections_and_private_bundle_mode() {
     );
 
     let bundle_dir = tmp.path().join("private-bundle");
-    write_escalation_bundle(&bundle_dir, &state, "GS-TEST1", None, date(2026, 11, 24)).unwrap();
+    write_escalation_bundle(&bundle_dir, &state, "HH-TEST1", None, date(2026, 11, 24)).unwrap();
     assert_eq!(
         fs::metadata(&bundle_dir).unwrap().permissions().mode() & 0o777,
         0o700
@@ -287,15 +287,15 @@ fn own_escalation_bundles_and_clean_preserve_unrelated_files() {
     assert!(own_escalation_bundles(&missing_dir).unwrap().is_empty());
 
     let state = sample_state();
-    let valid = tmp.path().join("ghostsoap-escalation-GS-TEST1-2026-11-24");
-    write_escalation_bundle(&valid, &state, "GS-TEST1", None, date(2026, 11, 24)).unwrap();
+    let valid = tmp.path().join("hadeshelm-escalation-HH-TEST1-2026-11-24");
+    write_escalation_bundle(&valid, &state, "HH-TEST1", None, date(2026, 11, 24)).unwrap();
 
     // Non-matching names or files are ignored.
-    let bad_tag = tmp.path().join("ghostsoap-escalation-NOPE-2026-11-24");
+    let bad_tag = tmp.path().join("hadeshelm-escalation-NOPE-2026-11-24");
     fs::create_dir(&bad_tag).unwrap();
-    let bad_prefix = tmp.path().join("ghostsoap-escalation-no-date");
+    let bad_prefix = tmp.path().join("hadeshelm-escalation-no-date");
     fs::create_dir(&bad_prefix).unwrap();
-    let fake_file = tmp.path().join("ghostsoap-escalation-GS-TEST1-2026-11-25");
+    let fake_file = tmp.path().join("hadeshelm-escalation-HH-TEST1-2026-11-25");
     fs::write(&fake_file, "not a dir").unwrap();
 
     assert_eq!(
@@ -338,7 +338,7 @@ fn write_failure_removes_partial_file_and_missing_parent_bundle_errors() {
     let err = write_escalation_bundle(
         &missing_parent,
         &state,
-        "GS-TEST1",
+        "HH-TEST1",
         None,
         date(2026, 11, 24),
     )
@@ -357,35 +357,35 @@ fn write_failure_removes_partial_file_and_missing_parent_bundle_errors() {
 #[test]
 fn escalation_dir_matcher_handles_day_20_and_gs20_tags() {
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-TEST1-2026-11-19"),
-        Some(("GS-TEST1", "2026-11-19"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-19"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-TEST1-2026-11-20"),
-        Some(("GS-TEST1", "2026-11-20"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-20"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-TEST1-2026-11-21"),
-        Some(("GS-TEST1", "2026-11-21"))
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1-2026-11-21"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-20ABC-2026-11-20"),
-        Some(("GS-20ABC", "2026-11-20"))
+        escalation_manifest_header("hadeshelm-escalation-GS-20ABC-2026-11-20"),
+        Some(MANIFEST_HEADER)
     );
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-short"),
+        escalation_manifest_header("hadeshelm-escalation-short"),
         None
     );
     assert_eq!(
-        split_escalation_dir_name("ghostsoap-escalation-GS-TEST1_2026-11-20"),
+        escalation_manifest_header("hadeshelm-escalation-HH-TEST1_2026-11-20"),
         None
     );
 
     let tmp = tempfile::tempdir().unwrap();
     let mut state = sample_state();
-    state.messages[0].tag = "GS-20ABC".to_owned();
-    let on_20th = tmp.path().join("ghostsoap-escalation-GS-20ABC-2026-11-20");
-    write_escalation_bundle(&on_20th, &state, "GS-20ABC", None, date(2026, 11, 20)).unwrap();
+    state.messages[0].tag = "HH-20ABC".to_owned();
+    let on_20th = tmp.path().join("hadeshelm-escalation-HH-20ABC-2026-11-20");
+    write_escalation_bundle(&on_20th, &state, "HH-20ABC", None, date(2026, 11, 20)).unwrap();
     assert_eq!(
         own_escalation_bundles(tmp.path()).unwrap(),
         vec![on_20th.clone()]
@@ -397,7 +397,7 @@ fn escalation_dir_matcher_handles_day_20_and_gs20_tags() {
 #[test]
 fn own_escalation_bundles_propagates_unsupported_and_skips_missing_manifest() {
     let tmp = tempfile::tempdir().unwrap();
-    let candidate = tmp.path().join("ghostsoap-escalation-GS-TEST1-2026-11-24");
+    let candidate = tmp.path().join("hadeshelm-escalation-HH-TEST1-2026-11-24");
     fs::create_dir(&candidate).unwrap();
 
     // Missing manifest inside a matching directory name is ignored cleanly.
@@ -425,7 +425,7 @@ fn escalation_bundle_records_state_and_s40_notices_and_omits_when_clear() {
     state.messages[0].superseded = true;
     let flagged_dir = tmp.path().join("flagged");
     let receipt =
-        write_escalation_bundle(&flagged_dir, &state, "GS-TEST1", None, date(2026, 11, 25))
+        write_escalation_bundle(&flagged_dir, &state, "HH-TEST1", None, date(2026, 11, 25))
             .unwrap();
     assert_eq!(receipt.notices.len(), 4);
     let record_toml = fs::read_to_string(flagged_dir.join("record.toml")).unwrap();
@@ -446,8 +446,25 @@ fn escalation_bundle_records_state_and_s40_notices_and_omits_when_clear() {
         }));
     let clean_dir = tmp.path().join("clean");
     let clean_receipt =
-        write_escalation_bundle(&clean_dir, &clean, "GS-TEST1", None, date(2026, 11, 25)).unwrap();
+        write_escalation_bundle(&clean_dir, &clean, "HH-TEST1", None, date(2026, 11, 25)).unwrap();
     assert!(clean_receipt.notices.is_empty());
     let clean_toml = fs::read_to_string(clean_dir.join("record.toml")).unwrap();
     assert!(!clean_toml.contains("notices ="));
+}
+
+#[test]
+fn escalation_bundles_from_before_the_rename_are_still_recognised() {
+    assert_eq!(
+        escalation_manifest_header("ghostsoap-escalation-GS-20ABC-2026-11-20"),
+        Some(LEGACY_MANIFEST_HEADER)
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    let old = tmp.path().join("ghostsoap-escalation-GS-TEST1-2026-11-24");
+    fs::create_dir(&old).unwrap();
+    fs::write(
+        old.join("manifest.sha256"),
+        "# GhostSoap SHA-256 manifest of 2026-11-24 (x)\n",
+    )
+    .unwrap();
+    assert_eq!(own_escalation_bundles(tmp.path()).unwrap(), [old]);
 }

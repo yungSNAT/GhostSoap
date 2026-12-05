@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! TOCTOU-safe verification of GhostSoap SHA-256 manifests and plaintext export files.
+//! TOCTOU-safe verification of HadesHelm SHA-256 manifests and plaintext export files.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use crate::core::tracker::{FORMAT, State};
 use crate::io::bundle::{manifest_path, read_regular_file};
 use crate::io::state;
 
-/// Verified files in a GhostSoap SHA-256 manifest.
+/// Verified files in a HadesHelm SHA-256 manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestCheck {
     pub manifest: PathBuf,
@@ -56,12 +56,12 @@ fn verify_manifest_entries(
     })
 }
 
-/// Verify every file listed in a GhostSoap SHA-256 manifest against its SHA-256 digest.
+/// Verify every file listed in a HadesHelm SHA-256 manifest against its SHA-256 digest.
 pub fn verify_manifest_file(manifest: &Path) -> Result<ManifestCheck, String> {
     verify_manifest_entries(manifest, None)
 }
 
-/// Decode a GhostSoap `State` export without running `State::problems`, so a tampered
+/// Decode a HadesHelm `State` export without running `State::problems`, so a tampered
 /// `audit` chain still decodes for exact chain diagnosis whilst early format-2 `days`
 /// exports are accepted as `state::load` accepts them.
 fn parse_export_state(export_path: &Path, text: &str) -> Result<State, String> {
@@ -82,7 +82,7 @@ fn redact_toml_error(path: &Path, text: &str, err: &toml::de::Error) -> String {
         format!(" at line {line}, column {col}")
     });
     format!(
-        "export {} is not a valid GhostSoap state export{place}",
+        "export {} is not a valid HadesHelm state export{place}",
         path.display()
     )
 }
@@ -95,7 +95,7 @@ pub struct ExportCheck {
     pub manifest: Option<ManifestCheck>,
 }
 
-/// Verify a plaintext GhostSoap export from a single TOCTOU-safe read (no symlink
+/// Verify a plaintext HadesHelm export from a single TOCTOU-safe read (no symlink
 /// following), checking its schema, audit hash chain and companion `.sha256` manifest.
 pub fn verify_export_file(export_path: &Path) -> Result<ExportCheck, String> {
     let raw = read_regular_file(export_path)

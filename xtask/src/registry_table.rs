@@ -3,10 +3,10 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! The entries table in `registry/README.md`, generated from the register built into
-//! `ghostsoap`. A test fails when the README's table is out of date, so CI catches an entry
+//! `hadeshelm`. A test fails when the README's table is out of date, so CI catches an entry
 //! added without it; `UPDATE_REGISTRY_TABLE=1 cargo test -p xtask` rewrites the table.
 
-use ghostsoap::core::register::Register;
+use hadeshelm::core::register::Register;
 
 const START: &str = "<!-- entries:start -->";
 const END: &str = "<!-- entries:end -->";
@@ -66,8 +66,8 @@ fn with_table(readme: &str, table: &str) -> Option<String> {
 
 mod tests {
     use super::*;
-    use ghostsoap::core::embedded;
-    use ghostsoap::core::register::{RegisterFiles, SourceFile, parse_register};
+    use hadeshelm::core::embedded;
+    use hadeshelm::core::register::{RegisterFiles, SourceFile, parse_register};
     use std::path::Path;
 
     fn check_readme(path: &Path, update: bool) {

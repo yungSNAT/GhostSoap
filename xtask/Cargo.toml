@@ -3,12 +3,12 @@ name = "xtask"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Maintainer tasks for the GhostSoap register: evidence hashes and drift checks"
+description = "Maintainer tasks for the HadesHelm register: evidence hashes and drift checks"
 license = "AGPL-3.0-or-later"
 publish = false
 
 [dependencies]
-ghostsoap = { path = ".." }
+hadeshelm = { path = ".." }
 serde_json = "1.0.154"
 toml = "1.1.8"
 ureq = "3.5.0"

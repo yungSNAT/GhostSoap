@@ -12,7 +12,7 @@ fn audit_verifies_encrypted_vault_empty_and_populated_states() {
     let empty_home = tmp.path().join("empty");
     init(&empty_home);
     let pass = format!("{PASSPHRASE}\n");
-    let empty_audit = ghostsoap(&empty_home, &["audit", "--passphrase-stdin"], &pass);
+    let empty_audit = hadeshelm(&empty_home, &["audit", "--passphrase-stdin"], &pass);
     assert_eq!(
         empty_audit.status.code(),
         Some(0),
@@ -23,7 +23,7 @@ fn audit_verifies_encrypted_vault_empty_and_populated_states() {
 
     let home = tmp.path().join("home");
     let (_tag, pass) = setup_escalated_vault(&home);
-    let audit_list = ghostsoap(&home, &["audit", "--list", "--passphrase-stdin"], &pass);
+    let audit_list = hadeshelm(&home, &["audit", "--list", "--passphrase-stdin"], &pass);
     assert_eq!(
         audit_list.status.code(),
         Some(0),
@@ -34,7 +34,7 @@ fn audit_verifies_encrypted_vault_empty_and_populated_states() {
     assert!(list_out.contains("Audit chain OK: 3 events (1 escalations)"));
     assert!(list_out.contains("escalation"));
 
-    let audit_json = ghostsoap(
+    let audit_json = hadeshelm(
         &home,
         &["audit", "--list", "--json", "--passphrase-stdin"],
         &pass,
@@ -55,7 +55,7 @@ fn audit_verifies_plaintext_export_manifest_presence_and_flag_conflict() {
 
     let export_path = tmp.path().join("backup.toml");
     let manifest_path = tmp.path().join("backup.toml.sha256");
-    let exp = ghostsoap(
+    let exp = hadeshelm(
         &home,
         &[
             "export",
@@ -68,7 +68,7 @@ fn audit_verifies_plaintext_export_manifest_presence_and_flag_conflict() {
     assert_eq!(exp.status.code(), Some(0), "{}", text(&exp.stderr));
     assert!(manifest_path.is_file());
 
-    let verify_exp = ghostsoap(
+    let verify_exp = hadeshelm(
         &home,
         &["audit", "--export", export_path.to_str().unwrap(), "--json"],
         "",
@@ -88,14 +88,14 @@ fn audit_verifies_plaintext_export_manifest_presence_and_flag_conflict() {
         (&true.into(), &true.into())
     );
 
-    let text_with = ghostsoap(
+    let text_with = hadeshelm(
         &home,
         &["audit", "--export", export_path.to_str().unwrap()],
         "",
     );
     assert!(text(&text_with.stdout).contains("Companion manifest OK:"));
     fs::remove_file(&manifest_path).unwrap();
-    let text_without = ghostsoap(
+    let text_without = hadeshelm(
         &home,
         &["audit", "--export", export_path.to_str().unwrap()],
         "",
@@ -106,7 +106,7 @@ fn audit_verifies_plaintext_export_manifest_presence_and_flag_conflict() {
 #[test]
 fn audit_rejects_export_and_manifest_flags_together() {
     let tmp = tempfile::tempdir().unwrap();
-    let conflict = ghostsoap(
+    let conflict = hadeshelm(
         tmp.path(),
         &[
             "audit",
@@ -126,7 +126,7 @@ fn audit_export_cli_accepts_early_format_2_days() {
     let home = tmp.path().join("home");
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
-    let drafted = ghostsoap(
+    let drafted = hadeshelm(
         &home,
         &[
             "draft",
@@ -140,11 +140,11 @@ fn audit_export_cli_accepts_early_format_2_days() {
     );
     assert_eq!(drafted.status.code(), Some(0), "{}", text(&drafted.stderr));
     let tag = extract_tag(&text(&drafted.stdout));
-    let sent = ghostsoap(&home, &["sent", &tag, "--passphrase-stdin"], &pass);
+    let sent = hadeshelm(&home, &["sent", &tag, "--passphrase-stdin"], &pass);
     assert_eq!(sent.status.code(), Some(0), "{}", text(&sent.stderr));
 
     let export_path = tmp.path().join("legacy-days.toml");
-    let exp = ghostsoap(
+    let exp = hadeshelm(
         &home,
         &[
             "export",
@@ -161,7 +161,7 @@ fn audit_export_cli_accepts_early_format_2_days() {
     assert!(legacy.contains("\ndays = 10\n"), "{legacy}");
     fs::write(&export_path, legacy).unwrap();
 
-    let verify = ghostsoap(
+    let verify = hadeshelm(
         &home,
         &["audit", "--export", export_path.to_str().unwrap(), "--json"],
         "",

@@ -36,7 +36,7 @@ pub enum Step<'a> {
         channel: &'a Channel,
         levers: Vec<Lever>,
     },
-    /// An overseas site: GhostSoap has not established that Australian law reaches it, so the
+    /// An overseas site: HadesHelm has not established that Australian law reaches it, so the
     /// user opts out by hand.
     Overseas { entry: &'a Entry },
     /// Nothing to send, with the reason.

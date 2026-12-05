@@ -41,7 +41,7 @@ const DEADLINE: &str = "if this is a legal deadline, the law table does not give
                         words. The APPs give an organisation 'a reasonable period', and 30 \
                         days is the OAIC's guide for that, not a limit in those APPs. Other rows \
                         set fixed periods, such as 30 days for a credit correction (ss 20T and \
-                        21V), so run `ghostsoap law` for the deadlines the law sets.";
+                        21V), so run `hadeshelm law` for the deadlines the law sets.";
 const NO_WORDS: &str = "it has no words to check";
 const ENCODED: &str = "it holds an encoded mail body, whose words cannot be matched. Paste the \
                        message into a plain text file and check that";

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! GhostSoap Letter, the font a letter Courier cannot show is printed in: Noto Sans and Noto
+//! HadesHelm Letter, the font a letter Courier cannot show is printed in: Noto Sans and Noto
 //! Sans SC (SIL Open Font License 1.1, which allows embedding them in documents), cut to Latin,
 //! Greek, Cyrillic and common simplified Chinese by `fonts/build.py`. Each PDF embeds a subset
 //! holding only the glyphs its letter uses.
@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 
 use sha2::{Digest, Sha256};
 
-static FONT: &[u8] = include_bytes!("../../../../fonts/GhostSoapLetter.ttf");
+static FONT: &[u8] = include_bytes!("../../../../fonts/HadesHelmLetter.ttf");
 
 /// A line holds 456 points of 10-point text, as 76 columns of Courier do: 45,600 thousandths
 /// of the type size.
@@ -49,7 +49,7 @@ pub(super) fn objects(used: &BTreeMap<u16, char>, first: usize) -> Vec<String> {
         .iter()
         .map(|b| char::from(b'A' + b % 26))
         .collect();
-    let name = format!("{tag}+GhostSoapLetter");
+    let name = format!("{tag}+HadesHelmLetter");
     let widths: String = used
         .keys()
         .map(|&g| format!("{g} [{}]", advance(g)))
@@ -230,7 +230,7 @@ fn table(tag: &[u8; 4]) -> &'static [u8] {
     let record = (0..count)
         .map(|i| 12 + 16 * i)
         .find(|&at| &FONT[at..at + 4] == tag)
-        .expect("fonts/GhostSoapLetter.ttf has every table read here");
+        .expect("fonts/HadesHelmLetter.ttf has every table read here");
     let at = u32_at(FONT, record + 8);
     &FONT[at..at + u32_at(FONT, record + 12)]
 }

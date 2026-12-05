@@ -32,7 +32,7 @@ use crate::io::prompt::Input;
 use crate::io::state::{self, State};
 
 // Every `println!` in this file writes through `print_line`, so a reader that stops early,
-// as `ghostsoap law | head -1` does, ends nothing: the command finishes and exits as it
+// as `hadeshelm law | head -1` does, ends nothing: the command finishes and exits as it
 // would have. A `println!` of the standard library would panic there and exit 101.
 macro_rules! println {
     () => {
@@ -81,14 +81,14 @@ fn print_line(line: std::fmt::Arguments) {
 /// Write a shell completion script to standard output.
 fn print_completions(shell: clap_complete::Shell) {
     let mut script = Vec::new();
-    clap_complete::generate(shell, &mut Cli::command(), "ghostsoap", &mut script);
+    clap_complete::generate(shell, &mut Cli::command(), "hadeshelm", &mut script);
     write_stdout(&script);
 }
 
 const LICENCE_NOTICE: &str = "Copyright 2026 Ryan Duguid. No warranty.\n\
     AGPL-3.0-or-later with additional terms (see NOTICE).\n\
-    Licence: https://github.com/yungSNAT/GhostSoap/blob/main/LICENSE";
-const LEGAL_NOTICE: &str = "GhostSoap provides information and templates, not legal advice.";
+    Licence: https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE";
+const LEGAL_NOTICE: &str = "HadesHelm provides information and templates, not legal advice.";
 const CHECK_LIMITS: &str = "This check matches words. It flags a sentence that holds a word for \
                             erasing and a legal source or a word of duty, so a flag may be \
                             harmless. It also flags the GDPR, California's privacy law, foreign \
@@ -99,12 +99,12 @@ const CHECK_LIMITS: &str = "This check matches words. It flags a sentence that h
                             flag does not mean the text is accurate, complete or legally sound.";
 const OVERSEAS_NOTE: &str = "run from overseas; Australian privacy law can reach an overseas \
                              organisation that carries on business in Australia (Privacy Act \
-                             section 5B(1A) and (3)), but GhostSoap has not established that it \
+                             section 5B(1A) and (3)), but HadesHelm has not established that it \
                              reaches this one, so it drafts no letter.";
 
 /// Prepare Australian Privacy Act requests to data brokers and track the replies.
 #[derive(Debug, Parser)]
-#[command(name = "ghostsoap", version, about, long_about = None)]
+#[command(name = "hadeshelm", version, about, long_about = None)]
 #[command(after_help = LICENCE_NOTICE)]
 pub struct Cli {
     #[command(subcommand)]
@@ -226,7 +226,7 @@ fn today() -> Date {
 /// A folder `warn_exposed` checks: what to call it and what it holds.
 type Folder = (&'static str, &'static str);
 const DRAFTS_FOLDER: Folder = ("the drafts folder", "plaintext letters");
-const DATA_FOLDER: Folder = ("GhostSoap's data folder", "your encrypted state");
+const DATA_FOLDER: Folder = ("HadesHelm's data folder", "your encrypted state");
 
 /// Warn when `dir` is inside a Git working tree or a known sync folder: the drafts folder,
 /// and the data folder at `init` and before each change to the state. The checks are

@@ -26,7 +26,7 @@ pub enum Command {
     /// to search yourself; --open opens them in your browser.
     ///
     /// Without --pack or --entry it lists every people-search site and directory in the
-    /// register that has such a page. GhostSoap sends nothing to these sites, fills in no form
+    /// register that has such a page. HadesHelm sends nothing to these sites, fills in no form
     /// and records nothing.
     Scan(ScanArgs),
     /// Write the planned letters to the drafts folder for you to send yourself.
@@ -37,7 +37,7 @@ pub enum Command {
     Draft {
         #[command(flatten)]
         selection: SelectionArgs,
-        /// Drafts folder; defaults to `drafts` in GhostSoap's data folder. GhostSoap warns
+        /// Drafts folder; defaults to `drafts` in HadesHelm's data folder. HadesHelm warns
         /// if it finds the folder inside a Git working tree or a OneDrive, Dropbox or iCloud
         /// Drive folder, but it cannot find every such place, so no warning does not mean
         /// the folder is private.
@@ -65,11 +65,11 @@ pub enum Command {
     /// SHA-256 manifest, or write an OAIC escalation bundle for one tag with `--escalation`.
     Export {
         /// The file (or directory with `--escalation`) to write; it must not exist yet.
-        /// Defaults to `ghostsoap-export-<date>.toml` in GhostSoap's data folder.
+        /// Defaults to `hadeshelm-export-<date>.toml` in HadesHelm's data folder.
         #[arg(long)]
         out: Option<PathBuf>,
         /// Export a self-contained OAIC escalation bundle (summary, record and SHA-256
-        /// manifest) for one request tag, such as GS-7K3QX.
+        /// manifest) for one request tag, such as HH-7K3QX.
         #[arg(long)]
         escalation: Option<String>,
         /// Read the passphrase from standard input instead of the terminal (for scripts).
@@ -77,7 +77,7 @@ pub enum Command {
         passphrase_stdin: bool,
     },
     /// Delete your profile, the record of your letters, exports in the data folder and the
-    /// drafts GhostSoap wrote, after listing them and asking you to confirm.
+    /// drafts HadesHelm wrote, after listing them and asking you to confirm.
     Forget {
         /// Skip the passphrase; drafts written to folders named with `draft --out` are then
         /// not looked for.
@@ -91,9 +91,9 @@ pub enum Command {
         #[arg(long)]
         passphrase_stdin: bool,
     },
-    /// Delete the drafts GhostSoap wrote; other files in the folder are left alone.
+    /// Delete the drafts HadesHelm wrote; other files in the folder are left alone.
     Clean {
-        /// Drafts folder; defaults to `drafts` in GhostSoap's data folder.
+        /// Drafts folder; defaults to `drafts` in HadesHelm's data folder.
         #[arg(long)]
         out: Option<PathBuf>,
     },
@@ -110,7 +110,7 @@ pub enum Command {
     /// List your requests by what to do next, overdue first, with their dates.
     ///
     /// A statutory date is moved past a weekend (Acts Interpretation Act 1901 s 36(2)); a
-    /// public holiday where the business acts moves it further, which GhostSoap does not know.
+    /// public holiday where the business acts moves it further, which HadesHelm does not know.
     Status {
         /// List only requests with a date, soonest first.
         #[arg(long)]
@@ -163,7 +163,7 @@ pub enum Command {
     },
 }
 
-/// Output format for `ghostsoap draft`.
+/// Output format for `hadeshelm draft`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
 pub enum DraftFormat {
     /// `.eml` for email channels and `.txt` for post or web form.
@@ -177,7 +177,7 @@ pub enum DraftFormat {
     Pdf,
 }
 
-/// Output format for `ghostsoap demo`.
+/// Output format for `hadeshelm demo`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
 pub enum DemoFormat {
     #[default]
@@ -218,7 +218,7 @@ pub struct AuditArgs {
 /// Which entities and requests.
 #[derive(Debug, Args)]
 pub struct SentArgs {
-    /// The tag in the letter's subject line, such as GS-7K3QX; repeat for more.
+    /// The tag in the letter's subject line, such as HH-7K3QX; repeat for more.
     #[arg(required = true)]
     pub(super) tags: Vec<String>,
     /// The day you sent it, as YYYY-MM-DD; today if left out.
@@ -245,7 +245,7 @@ pub struct SentArgs {
 
 #[derive(Debug, Args)]
 pub struct ReplyArgs {
-    /// The tag in the letter's subject line, such as GS-7K3QX.
+    /// The tag in the letter's subject line, such as HH-7K3QX.
     pub(super) tag: String,
     /// What happened: acknowledged, id-requested, charge-quoted, fulfilled, partial,
     /// suppressed, no-record, refused-with-reasons, refused, exempt-claimed, bounced,
@@ -315,7 +315,7 @@ pub enum ChecklistCommand {
 
 #[derive(Debug, Args)]
 pub struct MarkArgs {
-    /// The item's id, as `ghostsoap checklist` lists it; repeat for more.
+    /// The item's id, as `hadeshelm checklist` lists it; repeat for more.
     #[arg(required = true)]
     pub(super) items: Vec<String>,
     /// Read the passphrase from standard input instead of the terminal (for scripts).
@@ -391,7 +391,7 @@ pub(super) fn parse_kind(name: &str) -> Result<Kind, String> {
 }
 
 pub(super) fn parse_status(name: &str) -> Result<tracker::Status, String> {
-    parse_named(name, "a status `ghostsoap reply --help` lists").and_then(|status| match status {
+    parse_named(name, "a status `hadeshelm reply --help` lists").and_then(|status| match status {
         tracker::Status::Drafted | tracker::Status::Sent => {
             Err("`draft` and `sent` record those".to_owned())
         }

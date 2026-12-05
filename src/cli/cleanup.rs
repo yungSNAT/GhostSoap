@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! `export`, `clean` and `forget`: copying out and deleting what GhostSoap keeps.
+//! `export`, `clean` and `forget`: copying out and deleting what HadesHelm keeps.
 
 use super::*;
 
@@ -16,7 +16,7 @@ pub(super) fn export(
     }
     let dir = state::data_dir().map_err(|e| e.to_string())?;
     let date = today().to_string();
-    let path = out.unwrap_or_else(|| dir.join(format!("ghostsoap-export-{date}.toml")));
+    let path = out.unwrap_or_else(|| dir.join(format!("hadeshelm-export-{date}.toml")));
     let passphrase = Input::new(passphrase_stdin)
         .passphrase("Passphrase: ")
         .map_err(|e| e.to_string())?;
@@ -46,7 +46,7 @@ fn export_escalation(
     let dir = state::data_dir().map_err(|e| e.to_string())?;
     let day = today();
     let tag = letters::normalise_tag(typed_tag);
-    let bundle_dir = out.unwrap_or_else(|| dir.join(format!("ghostsoap-escalation-{tag}-{day}")));
+    let bundle_dir = out.unwrap_or_else(|| dir.join(format!("hadeshelm-escalation-{tag}-{day}")));
     let passphrase = Input::new(passphrase_stdin)
         .passphrase("Passphrase: ")
         .map_err(|e| e.to_string())?;
@@ -90,7 +90,7 @@ pub(super) fn clean(out: Option<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-/// Delete the state, exports in the data folder and the drafts GhostSoap wrote, once the
+/// Delete the state, exports in the data folder and the drafts HadesHelm wrote, once the
 /// user confirms the list. A path that cannot be deleted is reported and the rest go on.
 pub(super) fn forget(no_passphrase: bool, yes: bool, passphrase_stdin: bool) -> Result<(), String> {
     let dir = state::data_dir().map_err(|e| e.to_string())?;
@@ -100,7 +100,7 @@ pub(super) fn forget(no_passphrase: bool, yes: bool, passphrase_stdin: bool) -> 
     let mut folders = draft_folders(&dir, no_passphrase, &mut input)?;
     folders.retain(|folder| folder.exists());
     if files.is_empty() && bundles.is_empty() && folders.is_empty() {
-        println!("GhostSoap has nothing to delete in {}.", dir.display());
+        println!("HadesHelm has nothing to delete in {}.", dir.display());
         return Ok(());
     }
     let lock = state::lock(&dir).map_err(|e| e.to_string())?;
@@ -136,7 +136,7 @@ pub(super) fn forget(no_passphrase: bool, yes: bool, passphrase_stdin: bool) -> 
         );
     }
     drop(lock);
-    // The data folder goes too unless it holds files GhostSoap did not write.
+    // The data folder goes too unless it holds files HadesHelm did not write.
     let _ = std::fs::remove_dir(&dir);
     match failed {
         0 => Ok(()),
@@ -151,7 +151,7 @@ pub(super) fn list_forgotten(
     folders: &[PathBuf],
     no_passphrase: bool,
 ) {
-    println!("GhostSoap will delete:");
+    println!("HadesHelm will delete:");
     for file in files {
         println!("    {}", file.display());
     }
@@ -171,12 +171,12 @@ pub(super) fn list_forgotten(
         println!("Without the passphrase, folders named with `draft --out` are not looked in.");
     }
     println!(
-        "GhostSoap keeps nothing in the system keyring. Deleting does not erase: the disk may \
+        "HadesHelm keeps nothing in the system keyring. Deleting does not erase: the disk may \
          still hold what was deleted."
     );
 }
 
-/// GhostSoap's own drafts folder, then each other folder the state records a draft in.
+/// HadesHelm's own drafts folder, then each other folder the state records a draft in.
 pub(super) fn draft_folders(
     dir: &Path,
     no_passphrase: bool,
@@ -210,7 +210,7 @@ pub(super) fn draft_folders(
 pub(super) fn refuse_link(folder: &Path) -> std::io::Result<()> {
     if std::fs::symlink_metadata(folder)?.file_type().is_symlink() {
         return Err(std::io::Error::other(
-            "it is now a link, so GhostSoap leaves it alone",
+            "it is now a link, so HadesHelm leaves it alone",
         ));
     }
     Ok(())
@@ -239,7 +239,7 @@ fn report_cleaned_bundle(dir: &Path, cleaned: &io::bundle::CleanedBundle) {
 pub(super) fn report_cleaned(dir: &Path, cleaned: &io::drafts::Cleaned) {
     println!("Deleted {} drafts from {}.", cleaned.deleted, dir.display());
     for name in &cleaned.kept {
-        println!("kept    {name}: it no longer holds the letter GhostSoap wrote");
+        println!("kept    {name}: it no longer holds the letter HadesHelm wrote");
     }
     for name in &cleaned.unconfirmed {
         println!("check   {name}: its write never finished recording; delete it if unwanted");
@@ -248,7 +248,7 @@ pub(super) fn report_cleaned(dir: &Path, cleaned: &io::drafts::Cleaned) {
         println!("check   {name}: left by a write that stopped part-way; delete it if unwanted");
     }
     for name in &cleaned.unrecorded {
-        println!("check   {name}: GhostSoap has no record of writing it; delete it if unwanted");
+        println!("check   {name}: HadesHelm has no record of writing it; delete it if unwanted");
     }
 }
 

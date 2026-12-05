@@ -1,5 +1,5 @@
 [package]
-name = "ghostsoap-fuzz"
+name = "hadeshelm-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 jiff = { version = "1.0.0", default-features = false, features = ["std"] }
-ghostsoap = { path = ".." }
+hadeshelm = { path = ".." }
 libfuzzer-sys = "0.4.12"
 
 # Keep the fuzz crate out of the parent workspace.

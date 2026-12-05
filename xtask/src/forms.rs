@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
 //! `xtask form-check`: does each web form a user is sent to still load, and does it still
-//! have the fields the user fills in from what GhostSoap gives them?
+//! have the fields the user fills in from what HadesHelm gives them?
 //!
 //! `xtask/forms.toml` lists every such form once: each web-form channel that carries a
 //! request, and each overseas entry's own form. A form is listed with the `name` of each
@@ -16,7 +16,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use ghostsoap::core::register::{ChannelKind, Entry, ExemptionRisk, SourceFile};
+use hadeshelm::core::register::{ChannelKind, Entry, ExemptionRisk, SourceFile};
 
 use crate::{Check, Dns, MIN_TEXT, dns_query, get_form, record, text};
 
@@ -245,7 +245,7 @@ fn checked(
     let loaded = std::fs::read_to_string(forms_file)
         .map_err(|e| format!("cannot read {}: {e}", forms_file.display()))
         .and_then(|s| parse(&s).map_err(|e| format!("{}: {e}", forms_file.display())));
-    let register = ghostsoap::io::register::load(dir)
+    let register = hadeshelm::io::register::load(dir)
         .map_err(|e| format!("cannot read {}: {e}", dir.display()))
         .and_then(|files| sent_to(&files.entries));
     let (forms, sent_to) = match (loaded, register) {

@@ -16,21 +16,21 @@ use std::path::{Path, PathBuf};
 use std::process::Output;
 
 use age::secrecy::SecretString;
-use common::{PASSPHRASE, emls, ghostsoap, ghostsoap_with, init, text};
-use ghostsoap::core::law::Deadline;
-use ghostsoap::core::register::{ChannelKind, Lever};
-use ghostsoap::core::tracker::{Send, SendRecord, State};
-use ghostsoap::io::state;
+use common::{PASSPHRASE, emls, hadeshelm, hadeshelm_with, init, text};
+use hadeshelm::core::law::Deadline;
+use hadeshelm::core::register::{ChannelKind, Lever};
+use hadeshelm::core::tracker::{Send, SendRecord, State};
+use hadeshelm::io::state;
 use jiff::ToSpan;
 use jiff::civil::Date;
 
-/// A state file written by `ghostsoap init` at M2 (format 1), under `PASSPHRASE`.
+/// A state file written by `hadeshelm init` at M2 (format 1), under `PASSPHRASE`.
 const M2_FILE: &[u8] = include_bytes!("fixtures/state/format-1.age");
 
 /// Run a command that asks for the passphrase.
 fn run(home: &Path, args: &[&str]) -> Output {
     let args = [args, &["--passphrase-stdin"]].concat();
-    ghostsoap(home, &args, &format!("{PASSPHRASE}\n"))
+    hadeshelm(home, &args, &format!("{PASSPHRASE}\n"))
 }
 
 /// The standard output of a command that succeeded.
@@ -45,7 +45,7 @@ fn refused(out: &Output) -> String {
     text(&out.stderr)
 }
 
-/// The state as GhostSoap stored it.
+/// The state as HadesHelm stored it.
 fn stored(home: &Path) -> State {
     state::load(home, SecretString::from(PASSPHRASE.to_owned())).unwrap()
 }
@@ -62,7 +62,7 @@ fn today() -> Date {
 fn tags(stdout: &str) -> Vec<String> {
     let line = stdout
         .lines()
-        .find_map(|l| l.strip_prefix("After you send a letter, record it: ghostsoap sent "))
+        .find_map(|l| l.strip_prefix("After you send a letter, record it: hadeshelm sent "))
         .expect("draft names its tags");
     line.split(' ').map(str::to_owned).collect()
 }
@@ -102,7 +102,7 @@ fn blocked_drafts(tmp: &Path) -> (PathBuf, PathBuf) {
     }
     #[cfg(not(unix))]
     fs::create_dir(&output).unwrap();
-    let blocked = output.join(".ghostsoap-drafts");
+    let blocked = output.join(".hadeshelm-drafts");
     fs::create_dir(&blocked).unwrap();
     (output, blocked)
 }
@@ -309,9 +309,9 @@ fn sent_refuses_what_it_cannot_record_and_then_records_nothing() {
     let tomorrow = (today() + 1.days()).to_string();
 
     // One tag of 2 is wrong, so neither is recorded.
-    let error = refused(&run(&home, &["sent", &tag, "GS-00000"]));
+    let error = refused(&run(&home, &["sent", &tag, "HH-00000"]));
     assert!(error.contains(
-        "error: no letter is recorded under GS-00000; the tag is in the letter's subject line"
+        "error: no letter is recorded under HH-00000; the tag is in the letter's subject line"
     ));
     let error = refused(&run(&home, &["sent", &tag, "--on", &tomorrow]));
     assert!(error.contains(&format!("error: {tomorrow} is in the future")));
@@ -321,7 +321,7 @@ fn sent_refuses_what_it_cannot_record_and_then_records_nothing() {
     )));
     let error = refused(&run(&home, &["sent", &tag, "--correct"]));
     assert!(error.contains(&format!("error: {tag} has no record of sending to correct")));
-    let error = refused(&ghostsoap(
+    let error = refused(&hadeshelm(
         &home,
         &["sent", &tag, "--passphrase-stdin"],
         "not the passphrase\n",
@@ -372,10 +372,10 @@ fn what_the_tracker_records_is_not_readable_in_the_data_folder() {
     let draft = format!("cotality-au-{tag}.eml");
     assert_eq!(
         names(&home.join("drafts")),
-        [".ghostsoap-drafts", draft.as_str()]
+        [".hadeshelm-drafts", draft.as_str()]
     );
 
-    done(&ghostsoap(&home, &["clean"], ""));
+    done(&hadeshelm(&home, &["clean"], ""));
     assert_eq!(names(&home), ["state.age"], "clean leaves the state alone");
     let state = text(&state_bytes(&home));
     for plain in [
@@ -384,7 +384,7 @@ fn what_the_tracker_records_is_not_readable_in_the_data_folder() {
         "Cotality",
         "app7",
         tag.as_str(),
-        "GS-",
+        "HH-",
         "drafted",
     ] {
         assert!(
@@ -410,7 +410,7 @@ fn a_data_folder_in_a_repository_draws_a_warning_at_init_and_each_change() {
     )
     .unwrap();
     let home = repo.join("home");
-    let warning = "warning: GhostSoap's data folder is inside the Git working tree at";
+    let warning = "warning: HadesHelm's data folder is inside the Git working tree at";
     let warned = |out: &Output| {
         let stderr = text(&out.stderr);
         assert_eq!(
@@ -422,7 +422,7 @@ fn a_data_folder_in_a_repository_draws_a_warning_at_init_and_each_change() {
         assert!(stderr.contains("; your encrypted state there could be committed"));
     };
     let answers = common::init_answers(PASSPHRASE);
-    warned(&ghostsoap(&home, &["init", "--passphrase-stdin"], &answers));
+    warned(&hadeshelm(&home, &["init", "--passphrase-stdin"], &answers));
     let out = run(&home, &["draft", "--entry", "cotality-au", "--copy"]);
     warned(&out);
     let [tag] = tags(&text(&out.stdout)).try_into().unwrap();
@@ -430,7 +430,7 @@ fn a_data_folder_in_a_repository_draws_a_warning_at_init_and_each_change() {
     assert_eq!(stored(&home).messages[0].sends.len(), 1);
 
     // Commands that never touch the state say nothing about its folder.
-    let plan = ghostsoap_with(&home, &["plan", "--entry", "cotality-au"], "", &[]);
+    let plan = hadeshelm_with(&home, &["plan", "--entry", "cotality-au"], "", &[]);
     assert_eq!(plan.status.code(), Some(0));
     assert!(!text(&plan.stderr).contains("data folder"));
 }

@@ -7,12 +7,12 @@
 #[allow(dead_code)] // the shared helpers include some only other test files use
 mod common;
 
-use common::{ghostsoap, text};
+use common::{hadeshelm, text};
 
 #[test]
 fn scan_lists_the_search_pages_of_people_search_sites_and_directories() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(tmp.path(), &["scan"], "");
+    let out = hadeshelm(tmp.path(), &["scan"], "");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     let stdout = text(&out.stdout);
     let checks: Vec<&str> = stdout.lines().filter(|l| l.starts_with("check ")).collect();
@@ -47,7 +47,7 @@ fn scan_lists_the_search_pages_of_people_search_sites_and_directories() {
 #[test]
 fn scan_takes_packs_and_entries_and_skips_entries_without_a_page() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = ghostsoap(
+    let out = hadeshelm(
         tmp.path(),
         &["scan", "--pack", "marketing", "--entry", "acceleon-au"],
         "",
@@ -62,7 +62,7 @@ fn scan_takes_packs_and_entries_and_skips_entries_without_a_page() {
         stdout.contains("skip    acceleon-au: the register has no page of its own to check"),
         "{stdout}"
     );
-    let out = ghostsoap(tmp.path(), &["scan", "--entry", "nope-au"], "");
+    let out = hadeshelm(tmp.path(), &["scan", "--entry", "nope-au"], "");
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stderr).contains("unknown entry `nope-au`"));
 }
@@ -74,7 +74,7 @@ fn a_scan_with_no_page_to_check_says_nothing_was_scanned() {
         &["scan", "--entry", "acceleon-au"][..],
         &["scan", "--entry", "acceleon-au", "--open"][..],
     ] {
-        let out = ghostsoap(tmp.path(), args, "");
+        let out = hadeshelm(tmp.path(), args, "");
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         let stdout = text(&out.stdout);
         assert!(
@@ -88,7 +88,7 @@ fn a_scan_with_no_page_to_check_says_nothing_was_scanned() {
 
 #[cfg(unix)]
 mod open {
-    use super::common::{ghostsoap_with, text};
+    use super::common::{hadeshelm_with, text};
     use std::os::unix::fs::PermissionsExt;
     use std::path::Path;
 
@@ -113,7 +113,7 @@ mod open {
         std::fs::create_dir(&bin).unwrap();
         let log = tmp.path().join("opened.txt");
         fake_opener(&bin, &log, 0);
-        let out = ghostsoap_with(
+        let out = hadeshelm_with(
             tmp.path(),
             &[
                 "scan",
@@ -142,7 +142,7 @@ mod open {
         std::fs::create_dir(&bin).unwrap();
         let log = tmp.path().join("opened.txt");
         fake_opener(&bin, &log, 3);
-        let out = ghostsoap_with(
+        let out = hadeshelm_with(
             tmp.path(),
             &["scan", "--entry", "locate-family-au", "--open"],
             "",
@@ -159,7 +159,7 @@ mod open {
     #[test]
     fn open_reports_a_missing_opener() {
         let tmp = tempfile::tempdir().unwrap();
-        let out = ghostsoap_with(
+        let out = hadeshelm_with(
             tmp.path(),
             &["scan", "--entry", "locate-family-au", "--open"],
             "",

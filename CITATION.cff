@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this work, cite it with this metadata and the release tag or commit you used."
-title: "GhostSoap"
+title: "HadesHelm"
 type: software
 authors:
   - name: "yungSNAT"
-abstract: "GhostSoap at no Price: prepare Australian Privacy Act requests to data brokers, for you to send from your own mailbox."
-repository-code: "https://github.com/yungSNAT/GhostSoap"
+abstract: "A helm of invisibility for your details: prepare Australian Privacy Act requests to data brokers, for you to send from your own mailbox."
+repository-code: "https://github.com/yungSNAT/HadesHelm"
 license: AGPL-3.0-or-later
 keywords:
   - australia

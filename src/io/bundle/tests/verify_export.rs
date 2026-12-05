@@ -32,7 +32,7 @@ fn verify_export_validates_schema_and_redacts_pii() {
     let unrelated = tmp.path().join("unrelated.toml");
     fs::write(&unrelated, "unrelated = \"SENTINEL-PII-99887766\"\n").unwrap();
     let err = verify_export_file(&unrelated).unwrap_err();
-    assert!(err.contains("not a valid GhostSoap state export"), "{err}");
+    assert!(err.contains("not a valid HadesHelm state export"), "{err}");
     assert!(!err.contains("SENTINEL-PII-99887766"), "PII leaked: {err}");
 
     let bad_fmt = tmp.path().join("bad-format.toml");
@@ -140,13 +140,13 @@ fn verify_export_accepts_early_format_2_days_and_rejects_malformed_toml() {
     )
     .unwrap();
     let err = verify_export_file(&early_bad).unwrap_err();
-    assert!(err.contains("not a valid GhostSoap state export"), "{err}");
+    assert!(err.contains("not a valid HadesHelm state export"), "{err}");
     assert!(!err.contains("SENTINEL-PII-EARLY"), "PII leaked: {err}");
 
     // Syntactically malformed TOML is also rejected and redacted.
     let malformed = tmp.path().join("malformed.toml");
     fs::write(&malformed, "format = [\"SENTINEL-SYNTAX-PII\"\n").unwrap();
     let err = verify_export_file(&malformed).unwrap_err();
-    assert!(err.contains("not a valid GhostSoap state export"), "{err}");
+    assert!(err.contains("not a valid HadesHelm state export"), "{err}");
     assert!(!err.contains("SENTINEL-SYNTAX-PII"), "PII leaked: {err}");
 }

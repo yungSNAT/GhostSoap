@@ -6,9 +6,9 @@
 //! A register entry file, which pull requests add, through the register check and on to the
 //! letters a checked entry produces.
 
-use ghostsoap::core::letters::{self, Request};
-use ghostsoap::core::profile::Profile;
-use ghostsoap::core::register::{ChannelKind, RegisterFiles, SourceFile, check, parse_register};
+use hadeshelm::core::letters::{self, Request};
+use hadeshelm::core::profile::Profile;
+use hadeshelm::core::register::{ChannelKind, RegisterFiles, SourceFile, check, parse_register};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
@@ -57,7 +57,7 @@ fuzz_target!(|data: &[u8]| {
                 levers: &channel.levers,
                 detail: Some("account 123"),
                 date: today,
-                tag: "GS-7K3QX",
+                tag: "HH-7K3QX",
             };
             let Ok(letter) = letters::compose(entry, &profile, &request) else {
                 continue;

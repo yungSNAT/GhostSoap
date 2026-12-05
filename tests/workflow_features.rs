@@ -11,20 +11,20 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use common::{PASSPHRASE, emls, ghostsoap, init, text};
+use common::{PASSPHRASE, emls, hadeshelm, init, text};
 
 #[path = "workflow_features/audit.rs"]
 mod audit;
 
 fn extract_tag(stdout: &str) -> String {
-    let start = stdout.find("GS-").expect("tag in output");
+    let start = stdout.find("HH-").expect("tag in output");
     stdout[start..start + 8].to_owned()
 }
 
 fn setup_escalated_vault(home: &Path) -> (String, String) {
     init(home);
     let pass = format!("{PASSPHRASE}\n");
-    let drafted = ghostsoap(
+    let drafted = hadeshelm(
         home,
         &["draft", "--entry", "cotality-au", "--passphrase-stdin"],
         &pass,
@@ -46,7 +46,7 @@ fn setup_escalated_vault(home: &Path) -> (String, String) {
         ][..],
         &["reply", tag.as_str(), "escalated", "--passphrase-stdin"][..],
     ] {
-        let out = ghostsoap(home, args, &pass);
+        let out = hadeshelm(home, args, &pass);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     }
     (tag, pass)
@@ -59,7 +59,7 @@ fn draft_format_eml_file_and_raw_copy_match_byte_for_byte() {
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
 
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &[
             "draft",
@@ -79,7 +79,7 @@ fn draft_format_eml_file_and_raw_copy_match_byte_for_byte() {
     let file_eml = fs::read_to_string(&files[0]).unwrap();
     assert!(file_eml.contains("X-Unsent: 1\r\n") && file_eml.contains("MIME-Version: 1.0\r\n"));
 
-    let copy_eml = ghostsoap(
+    let copy_eml = hadeshelm(
         &home,
         &[
             "draft",
@@ -110,7 +110,7 @@ fn draft_raw_eml_copy_refuses_multi_message_and_routes_overseas_to_stderr() {
     let pass = format!("{PASSPHRASE}\n");
     let before = fs::read(home.join("state.age")).unwrap();
 
-    let multi = ghostsoap(
+    let multi = hadeshelm(
         &home,
         &[
             "draft",
@@ -127,7 +127,7 @@ fn draft_raw_eml_copy_refuses_multi_message_and_routes_overseas_to_stderr() {
     assert!(text(&multi.stderr).contains("one raw .eml message at a time"));
     assert_eq!(fs::read(home.join("state.age")).unwrap(), before);
 
-    let overseas = ghostsoap(
+    let overseas = hadeshelm(
         &home,
         &[
             "draft",
@@ -151,7 +151,7 @@ fn draft_raw_eml_copy_routes_access_warning_to_stderr() {
     let home = tmp.path().join("home");
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
-    let access = ghostsoap(
+    let access = hadeshelm(
         &home,
         &[
             "draft",
@@ -178,7 +178,7 @@ fn draft_format_text_writes_plain_text_for_email_entries() {
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
 
-    let txt_out = ghostsoap(
+    let txt_out = hadeshelm(
         &home,
         &[
             "draft",
@@ -207,7 +207,7 @@ fn demo_renders_text_and_html_without_touching_the_vault() {
     let tmp = tempfile::tempdir().unwrap();
     let unused_home = tmp.path().join("untouched-home");
 
-    let text_run = ghostsoap(&unused_home, &["demo"], "");
+    let text_run = hadeshelm(&unused_home, &["demo"], "");
     assert_eq!(
         text_run.status.code(),
         Some(0),
@@ -215,19 +215,19 @@ fn demo_renders_text_and_html_without_touching_the_vault() {
         text(&text_run.stderr)
     );
     let stdout = text(&text_run.stdout);
-    assert!(stdout.contains("example.com fixtures only") && stdout.contains("GS-DM001"));
+    assert!(stdout.contains("example.com fixtures only") && stdout.contains("HH-DM001"));
     assert!(stdout.contains("X-Unsent: 1") && stdout.contains("OAIC Audit Chain"));
     assert!(
         !unused_home.exists(),
-        "demo must never create GHOSTSOAP_HOME"
+        "demo must never create HADESHELM_HOME"
     );
 
-    let html_stdout = ghostsoap(&unused_home, &["demo", "--format", "html"], "");
+    let html_stdout = hadeshelm(&unused_home, &["demo", "--format", "html"], "");
     assert_eq!(html_stdout.status.code(), Some(0));
     assert!(text(&html_stdout.stdout).starts_with("<!DOCTYPE html>"));
 
     let html_file = tmp.path().join("preview.html");
-    let write_run = ghostsoap(
+    let write_run = hadeshelm(
         &unused_home,
         &["demo", "--html", html_file.to_str().unwrap()],
         "",
@@ -241,11 +241,11 @@ fn demo_renders_text_and_html_without_touching_the_vault() {
     assert!(
         fs::read_to_string(&html_file)
             .unwrap()
-            .contains("GhostSoap Dry-Run Demo")
+            .contains("HadesHelm Dry-Run Demo")
     );
     assert!(!unused_home.exists());
 
-    let second = ghostsoap(
+    let second = hadeshelm(
         &unused_home,
         &["demo", "--html", html_file.to_str().unwrap()],
         "",
@@ -260,7 +260,7 @@ fn escalation_bundle_verifies_and_detects_tampering() {
     let home = tmp.path().join("home");
     let (tag, pass) = setup_escalated_vault(&home);
     let bundle_dir = tmp.path().join("oaic-pack");
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &[
             "export",
@@ -280,7 +280,7 @@ fn escalation_bundle_verifies_and_detects_tampering() {
     );
     let manifest = bundle_dir.join("manifest.sha256");
 
-    let ok = ghostsoap(
+    let ok = hadeshelm(
         &home,
         &["audit", "--manifest", manifest.to_str().unwrap()],
         "",
@@ -288,7 +288,7 @@ fn escalation_bundle_verifies_and_detects_tampering() {
     assert_eq!(ok.status.code(), Some(0), "{}", text(&ok.stderr));
     assert!(text(&ok.stdout).contains("2 file(s) verified"));
 
-    let ok_json = ghostsoap(
+    let ok_json = hadeshelm(
         &home,
         &["audit", "--manifest", manifest.to_str().unwrap(), "--json"],
         "",
@@ -296,7 +296,7 @@ fn escalation_bundle_verifies_and_detects_tampering() {
     assert_eq!(ok_json.status.code(), Some(0));
 
     fs::write(bundle_dir.join("summary.txt"), "altered summary").unwrap();
-    let tampered = ghostsoap(
+    let tampered = hadeshelm(
         &home,
         &["audit", "--manifest", manifest.to_str().unwrap()],
         "",
@@ -310,7 +310,7 @@ fn forget_cleans_default_escalation_bundle_and_keeps_unrelated_files() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
     let (tag, pass) = setup_escalated_vault(&home);
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["export", "--escalation", &tag, "--passphrase-stdin"],
         &pass,
@@ -324,12 +324,12 @@ fn forget_cleans_default_escalation_bundle_and_keeps_unrelated_files() {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("ghostsoap-escalation-")
+                .starts_with("hadeshelm-escalation-")
         })
         .expect("default escalation bundle");
     fs::write(bundle_dir.join("extra-note.txt"), "user note").unwrap();
 
-    let forgot = ghostsoap(&home, &["forget", "--passphrase-stdin", "--yes"], &pass);
+    let forgot = hadeshelm(&home, &["forget", "--passphrase-stdin", "--yes"], &pass);
     assert_eq!(forgot.status.code(), Some(0), "{}", text(&forgot.stderr));
     let forgot_out = text(&forgot.stdout);
     assert!(forgot_out.contains("the escalation bundle in"));
@@ -338,17 +338,17 @@ fn forget_cleans_default_escalation_bundle_and_keeps_unrelated_files() {
     assert!(bundle_dir.join("extra-note.txt").is_file());
     assert!(!bundle_dir.join("record.toml").exists());
 
-    // A default escalation bundle dated on the 20th with a GS-20... tag is also forgotten cleanly.
-    let day20 = home.join("ghostsoap-escalation-GS-20ABC-2026-11-20");
+    // A default escalation bundle dated on the 20th with a HH-20... tag is also forgotten cleanly.
+    let day20 = home.join("hadeshelm-escalation-HH-20ABC-2026-11-20");
     fs::create_dir(&day20).unwrap();
     fs::write(
         day20.join("manifest.sha256"),
-        "# GhostSoap SHA-256 manifest of 2026-11-20\n",
+        "# HadesHelm SHA-256 manifest of 2026-11-20\n",
     )
     .unwrap();
     fs::write(day20.join("summary.txt"), "s").unwrap();
     fs::write(day20.join("record.toml"), "r").unwrap();
-    let forgot20 = ghostsoap(&home, &["forget", "--no-passphrase", "--yes"], "");
+    let forgot20 = hadeshelm(&home, &["forget", "--no-passphrase", "--yes"], "");
     assert_eq!(
         forgot20.status.code(),
         Some(0),
@@ -361,10 +361,10 @@ fn forget_cleans_default_escalation_bundle_and_keeps_unrelated_files() {
 #[test]
 fn shell_completions_include_new_subcommands_and_flags() {
     for shell in ["bash", "elvish", "fish", "powershell", "zsh"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+        let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
             .args(["completions", shell])
             .output()
-            .expect("run ghostsoap completions");
+            .expect("run hadeshelm completions");
         assert_eq!(out.status.code(), Some(0), "{shell}: {}", text(&out.stderr));
         let script = text(&out.stdout);
         for sub in ["demo", "audit"] {
@@ -387,7 +387,7 @@ fn escalation_export_warns_plaintext_and_notices_for_unsent_or_unescalated_tags(
     let home = tmp.path().join("home");
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
-    let drafted = ghostsoap(
+    let drafted = hadeshelm(
         &home,
         &["draft", "--entry", "cotality-au", "--passphrase-stdin"],
         &pass,
@@ -403,7 +403,7 @@ fn escalation_export_warns_plaintext_and_notices_for_unsent_or_unescalated_tags(
             dir.to_str().unwrap(),
             "--passphrase-stdin",
         ];
-        let out = ghostsoap(&home, &args, &pass);
+        let out = hadeshelm(&home, &args, &pass);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
         text(&out.stderr)
     };
@@ -425,7 +425,7 @@ fn escalation_export_warns_plaintext_and_notices_for_unsent_or_unescalated_tags(
             .contains("notices = [")
     );
 
-    let sent = ghostsoap(&home, &["sent", &tag, "--passphrase-stdin"], &pass);
+    let sent = hadeshelm(&home, &["sent", &tag, "--passphrase-stdin"], &pass);
     assert_eq!(sent.status.code(), Some(0), "{}", text(&sent.stderr));
     let stderr2 = export_to(&tmp.path().join("sent-pack"));
     assert!(stderr2.contains("is plaintext") && stderr2.contains("Privacy Act s 40(1A)"));
@@ -438,7 +438,7 @@ fn reply_audit_logs_only_applied_levers_on_partial_dedup() {
     let home = tmp.path().join("home");
     init(&home);
     let pass = format!("{PASSPHRASE}\n");
-    let drafted = ghostsoap(
+    let drafted = hadeshelm(
         &home,
         &["draft", "--entry", "cotality-au", "--passphrase-stdin"],
         &pass,
@@ -457,11 +457,11 @@ fn reply_audit_logs_only_applied_levers_on_partial_dedup() {
         ][..],
         &["reply", tag.as_str(), "acknowledged", "--passphrase-stdin"][..],
     ] {
-        let out = ghostsoap(&home, args, &pass);
+        let out = hadeshelm(&home, args, &pass);
         assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     }
 
-    let audit = ghostsoap(
+    let audit = hadeshelm(
         &home,
         &["audit", "--list", "--json", "--passphrase-stdin"],
         &pass,

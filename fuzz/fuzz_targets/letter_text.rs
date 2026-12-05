@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use ghostsoap::core::letters::{render, wrap};
+use hadeshelm::core::letters::{render, wrap};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|input: (u8, &str)| {

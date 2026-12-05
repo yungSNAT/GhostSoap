@@ -5,15 +5,15 @@
 use std::path::Path;
 use std::process::{Command, Output};
 
-use ghostsoap::core::register::{self, Quality};
-use ghostsoap::io;
+use hadeshelm::core::register::{self, Quality};
+use hadeshelm::io;
 
 fn registry_check(path: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+    Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(["registry", "check", "--path", path])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
-        .expect("run ghostsoap")
+        .expect("run hadeshelm")
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -29,11 +29,11 @@ fn shipped_register_passes() {
 
 #[test]
 fn built_in_register_passes() {
-    let out = Command::new(env!("CARGO_BIN_EXE_ghostsoap"))
+    let out = Command::new(env!("CARGO_BIN_EXE_hadeshelm"))
         .args(["registry", "check"])
         .current_dir(env!("CARGO_TARGET_TMPDIR"))
         .output()
-        .expect("run ghostsoap");
+        .expect("run hadeshelm");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
     assert!(text(&out.stdout).contains("Checked 89 entries and 12 packs; errors: 0,"));
 }
@@ -42,7 +42,7 @@ fn built_in_register_passes() {
 fn built_in_register_matches_the_files() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("registry/au");
     let files = io::register::load(&dir).expect("read register");
-    let built_in = ghostsoap::core::embedded::register();
+    let built_in = hadeshelm::core::embedded::register();
     let pairs = |f: &[register::SourceFile]| -> Vec<(String, String)> {
         f.iter().map(|s| (s.name.clone(), s.text.clone())).collect()
     };

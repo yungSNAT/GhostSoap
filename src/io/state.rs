@@ -17,7 +17,7 @@ use std::time::Duration;
 use age::secrecy::SecretString;
 use serde::Deserialize;
 
-use crate::core::audit::{self, AuditSummary, MANIFEST_HEADER};
+use crate::core::audit::{self, AuditSummary, LEGACY_MANIFEST_HEADER, MANIFEST_HEADER};
 use crate::core::law::{self, Deadline};
 use crate::core::profile::Profile;
 use crate::core::register::Lever;
@@ -29,7 +29,9 @@ use crate::io::bundle;
 const STATE_FILE: &str = "state.age";
 const LOCK_FILE: &str = "state.lock";
 /// How an export begins, before its date.
-const EXPORT_HEADER: &str = "# GhostSoap export of ";
+const EXPORT_HEADER: &str = "# HadesHelm export of ";
+/// How an export written before the rename to HadesHelm begins, before its date.
+const LEGACY_EXPORT_HEADER: &str = "# GhostSoap export of ";
 /// The highest scrypt work factor (2^22) a state file may ask for: the reference age
 /// implementation's default, about 15 seconds and 4 GiB on a modern machine.
 const MAX_WORK_FACTOR: u8 = 22;
@@ -48,25 +50,54 @@ struct Format1 {
     profile: Profile,
 }
 
-/// Where the state lives: `GHOSTSOAP_HOME` if set, else the platform data directory, never
-/// a folder a sync service such as OneDrive is likely to copy.
+/// Where the state lives: `HADESHELM_HOME` if set, else `GHOSTSOAP_HOME` (the name before
+/// the rename to HadesHelm), else the platform data directory, never a folder a sync service
+/// such as OneDrive is likely to copy. Where the platform's HadesHelm folder does not exist
+/// but a GhostSoap one does, that folder is used, so state written before the rename is
+/// still found.
 pub fn data_dir() -> io::Result<PathBuf> {
-    data_dir_for(env::consts::OS, |name| env::var_os(name))
+    data_dir_for(
+        env::consts::OS,
+        |name| env::var_os(name),
+        |path| fs::symlink_metadata(path).map(|_| ()),
+    )
 }
 
-fn data_dir_for(os: &str, var: impl Fn(&str) -> Option<std::ffi::OsString>) -> io::Result<PathBuf> {
+fn data_dir_for(
+    os: &str,
+    var: impl Fn(&str) -> Option<std::ffi::OsString>,
+    inspect: impl Fn(&Path) -> io::Result<()>,
+) -> io::Result<PathBuf> {
     let var = |name: &str| var(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    if let Some(home) = var("GHOSTSOAP_HOME") {
+    if let Some(home) = var("HADESHELM_HOME").or_else(|| var("GHOSTSOAP_HOME")) {
         return Ok(home);
     }
-    let dir = match os {
-        "windows" => var("LOCALAPPDATA").map(|d| d.join("GhostSoap")),
-        "macos" => var("HOME").map(|d| d.join("Library/Application Support/GhostSoap")),
-        _ => var("XDG_DATA_HOME")
-            .or_else(|| var("HOME").map(|h| h.join(".local/share")))
-            .map(|d| d.join("ghostsoap")),
+    let (current, legacy) = match os {
+        "windows" => ("HadesHelm", "GhostSoap"),
+        "macos" => (
+            "Library/Application Support/HadesHelm",
+            "Library/Application Support/GhostSoap",
+        ),
+        _ => ("hadeshelm", "ghostsoap"),
     };
-    dir.ok_or_else(|| io::Error::other("cannot find a data directory; set GHOSTSOAP_HOME"))
+    let base = match os {
+        "windows" => var("LOCALAPPDATA"),
+        "macos" => var("HOME"),
+        _ => var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share"))),
+    };
+    let base =
+        base.ok_or_else(|| io::Error::other("cannot find a data directory; set HADESHELM_HOME"))?;
+    let (current, legacy) = (base.join(current), base.join(legacy));
+    let exists = |path: &Path| match inspect(path) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    };
+    Ok(if !exists(&current)? && exists(&legacy)? {
+        legacy
+    } else {
+        current
+    })
 }
 
 pub fn state_path(dir: &Path) -> PathBuf {
@@ -74,7 +105,7 @@ pub fn state_path(dir: &Path) -> PathBuf {
 }
 
 /// The state as the text that is encrypted. Refuses text that would not read back as the
-/// same state, so a state file is never replaced by one GhostSoap cannot read.
+/// same state, so a state file is never replaced by one HadesHelm cannot read.
 fn encode(state: &State) -> io::Result<String> {
     encode_checked(state, |text| toml::from_str(text).ok())
 }
@@ -123,8 +154,8 @@ fn decode(text: &str) -> io::Result<State> {
             }
         }
         Some(newer) if newer > i64::from(FORMAT) => Err(io::Error::other(format!(
-            "state format {newer} is newer than this version of GhostSoap reads (format \
-             {FORMAT}); upgrade GhostSoap"
+            "state format {newer} is newer than this version of HadesHelm reads (format \
+             {FORMAT}); upgrade HadesHelm"
         ))),
         _ => Err(io::Error::other(
             "cannot read the state: it has no format this version knows",
@@ -284,31 +315,47 @@ fn discard(path: &Path, error: &io::Error) -> io::Error {
     )
 }
 
-/// Whether `path` is an export GhostSoap wrote under its default name: a regular file (never
-/// a link, pipe or folder), dated, and starting with the line `export` writes. Only that
-/// line's first bytes are read.
-fn has_dated_prefix_and_header(path: &Path, suffix: &str, header: &str) -> bool {
+/// A default export or its manifest is a dated regular file with the header from the
+/// version named in its filename. Only the first bytes are read.
+fn has_dated_prefix_and_header(
+    path: &Path,
+    suffix: &str,
+    current_header: &str,
+    legacy_header: &str,
+) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let dated = name
-        .strip_prefix("ghostsoap-export-")
-        .and_then(|rest| rest.strip_suffix(suffix))
-        .is_some_and(|date| jiff::civil::Date::strptime("%Y-%m-%d", date).is_ok());
-    if !dated || !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file()) {
+    let header = [
+        ("hadeshelm-export-", current_header),
+        ("ghostsoap-export-", legacy_header),
+    ]
+    .into_iter()
+    .find_map(|(prefix, header)| {
+        let date = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
+        jiff::civil::Date::strptime("%Y-%m-%d", date)
+            .is_ok()
+            .then_some(header)
+    });
+    let Some(header) = header else { return false };
+    if !fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file()) {
         return false;
     }
     let mut start = Vec::new();
-    let bytes = header.as_bytes();
     fs::File::open(path)
-        .and_then(|file| file.take(bytes.len() as u64).read_to_end(&mut start))
-        .is_ok_and(|_| start == bytes)
+        .and_then(|file| file.take(header.len() as u64).read_to_end(&mut start))
+        .is_ok_and(|_| start == header.as_bytes())
 }
 
 fn is_export(path: &Path) -> bool {
-    has_dated_prefix_and_header(path, ".toml", EXPORT_HEADER)
+    has_dated_prefix_and_header(path, ".toml", EXPORT_HEADER, LEGACY_EXPORT_HEADER)
 }
 
 fn is_export_manifest(path: &Path) -> bool {
-    has_dated_prefix_and_header(path, ".toml.sha256", MANIFEST_HEADER)
+    has_dated_prefix_and_header(
+        path,
+        ".toml.sha256",
+        MANIFEST_HEADER,
+        LEGACY_MANIFEST_HEADER,
+    )
 }
 
 /// The files in the data folder `forget` deletes: the state file, a temporary file an
@@ -332,7 +379,7 @@ pub fn own_files(dir: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-/// Take the state's lock, so no other GhostSoap writes the state whilst it is held.
+/// Take the state's lock, so no other HadesHelm writes the state whilst it is held.
 pub(crate) fn lock(dir: &Path) -> io::Result<Lock> {
     Lock::acquire(dir, LOCK_FILE)
 }
@@ -343,7 +390,7 @@ pub fn load(dir: &Path, passphrase: SecretString) -> io::Result<State> {
 }
 
 /// Change the state: one load, change, encrypt and replace under the state lock, so 2
-/// GhostSoap processes cannot lose each other's changes. If `change` fails or changes
+/// HadesHelm processes cannot lose each other's changes. If `change` fails or changes
 /// nothing, the file is left exactly as it was, whatever its format; otherwise the new state
 /// replaces it whole, in the current format.
 pub fn update<T>(
@@ -400,7 +447,7 @@ fn missing(path: &Path, kind: io::ErrorKind) -> io::Error {
     io::Error::new(
         kind,
         format!(
-            "no profile at {}; run `ghostsoap init` first",
+            "no profile at {}; run `hadeshelm init` first",
             path.display()
         ),
     )
@@ -413,7 +460,7 @@ fn read(path: &Path, passphrase: SecretString) -> io::Result<State> {
     })?;
     let mut identity = age::scrypt::Identity::new(passphrase);
     // age otherwise accepts 4 doublings above the work factor it times on this machine now,
-    // so a busy moment could refuse the state GhostSoap wrote here earlier.
+    // so a busy moment could refuse the state HadesHelm wrote here earlier.
     identity.set_max_work_factor(MAX_WORK_FACTOR);
     let text = age::decrypt(&identity, &bytes).map_err(|e| match e {
         age::DecryptError::DecryptionFailed | age::DecryptError::NoMatchingKeys => {
@@ -442,7 +489,7 @@ pub(crate) fn create_private_dir(dir: &Path) -> io::Result<()> {
     fs::create_dir_all(dir)
 }
 
-/// A lock file created exclusively, so 2 GhostSoap processes cannot interleave changes to
+/// A lock file created exclusively, so 2 HadesHelm processes cannot interleave changes to
 /// the same files, and removed when dropped. Used for the state and for each drafts folder.
 pub(crate) struct Lock(PathBuf);
 
@@ -457,8 +504,9 @@ impl Lock {
                 io::ErrorKind::AlreadyExists => io::Error::new(
                     e.kind(),
                     format!(
-                        "{} exists: another GhostSoap is writing, or one stopped mid-write; \
-                         delete it if no GhostSoap is running",
+                        "{} exists: another HadesHelm or GhostSoap process is writing, \
+                         or one stopped mid-write. Remove the lock only when both programs \
+                         are closed.",
                         path.display()
                     ),
                 ),
@@ -479,7 +527,7 @@ impl Drop for Lock {
 /// `path`. The caller holds the [`Lock`]. A rename that fails because antivirus or an indexer
 /// briefly holds the file is retried. On Unix the folder is flushed too, so the rename itself
 /// survives a power cut. A temporary file left by an interrupted write is removed first, so
-/// GhostSoap keeps only what it reported as saved: after an interrupted update `path` still
+/// HadesHelm keeps only what it reported as saved: after an interrupted update `path` still
 /// holds the last complete state, and after an interrupted `init` the user runs it again.
 fn write_atomic(dir: &Path, bytes: &[u8], replaced: impl FnOnce()) -> io::Result<()> {
     let path = state_path(dir);

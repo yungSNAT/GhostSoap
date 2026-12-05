@@ -486,7 +486,7 @@ fn run_fails_on_an_unreadable_list_or_register() {
         ExitCode::FAILURE
     );
     std::fs::write(dir.join("a-au.toml"), "broken = ").unwrap();
-    assert!(sent_to(&ghostsoap::io::register::load(&dir).unwrap().entries).is_err());
+    assert!(sent_to(&hadeshelm::io::register::load(&dir).unwrap().entries).is_err());
 }
 
 #[test]
@@ -514,7 +514,7 @@ fn prints_the_fields_each_page_serves() {
 fn the_list_covers_every_form_the_register_sends_users_to() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let forms = parse(&std::fs::read_to_string(root.join("forms.toml")).unwrap()).unwrap();
-    let files = ghostsoap::io::register::load(&root.join("../registry/au")).unwrap();
+    let files = hadeshelm::io::register::load(&root.join("../registry/au")).unwrap();
     let problems = coverage(&forms, &sent_to(&files.entries).unwrap());
     assert!(problems.is_empty(), "{problems:#?}");
 }

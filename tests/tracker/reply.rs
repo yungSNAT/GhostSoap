@@ -80,7 +80,7 @@ fn reply_takes_only_the_answers_reasons_and_withdrawals_it_knows() {
 
 #[test]
 fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it() {
-    use ghostsoap::core::deadline::past_weekend;
+    use hadeshelm::core::deadline::past_weekend;
 
     let (tmp, home, drafts) = start();
     let correction = [
@@ -139,7 +139,7 @@ fn a_credit_correction_shows_the_law_date_and_an_agreed_longer_period_moves_it()
 #[test]
 fn a_status_that_cannot_read_the_state_is_degraded_not_empty() {
     let (_tmp, home, _drafts, _tag, _file) = start_drafted();
-    let out = ghostsoap(
+    let out = hadeshelm(
         &home,
         &["status", "--passphrase-stdin"],
         "not the passphrase\n",
@@ -157,7 +157,7 @@ fn a_bounced_letter_offers_a_register_report_without_personal_details() {
     let (_tmp, home, _drafts, tag, _file) = start_drafted();
     done(&run(&home, &["sent", &tag]));
     let stdout = done(&run(&home, &["reply", &tag, "bounced"]));
-    let link = "https://github.com/yungSNAT/GhostSoap/issues/new?title=Bounced%3A%20cotality-au%20by%20email&body=";
+    let link = "https://github.com/yungSNAT/HadesHelm/issues/new?title=Bounced%3A%20cotality-au%20by%20email&body=";
     assert!(stdout.contains(link), "{stdout}");
     let report = stdout.lines().find(|l| l.contains(link)).unwrap();
     for detail in ["Lara", "croft-manor", "0400", "3127"] {

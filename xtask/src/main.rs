@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-//! Maintainer tasks for the GhostSoap register. Not part of the `ghostsoap` binary, which
+//! Maintainer tasks for the HadesHelm register. Not part of the `hadeshelm` binary, which
 //! makes no network requests of its own.
 //!
 //! ```text
@@ -19,7 +19,7 @@
 //!                                                     if a form the open issue names could
 //!                                                     not be checked
 //! cargo run -p xtask -- form-fields <url>...          print the fields each page serves
-//! cargo run -p xtask -- no-network                    fail if ghostsoap could open a connection
+//! cargo run -p xtask -- no-network                    fail if hadeshelm could open a connection
 //! ```
 
 mod channels;
@@ -37,16 +37,16 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use ghostsoap::core::register::{ChannelKind, Entry, SourceFile};
-use ghostsoap::core::{checklist, embedded};
-use ghostsoap::io::drafts::sha256;
+use hadeshelm::core::register::{ChannelKind, Entry, SourceFile};
+use hadeshelm::core::{checklist, embedded};
+use hadeshelm::io::drafts::sha256;
 
 use channels::*;
 use emails::*;
 
 /// Pages with less main text than this are bot checks or script-only shells.
 const MIN_TEXT: usize = 500;
-const USER_AGENT: &str = "GhostSoap-evidence-check/0.1 (+https://github.com/yungSNAT/GhostSoap)";
+const USER_AGENT: &str = "HadesHelm-evidence-check/0.1 (+https://github.com/yungSNAT/HadesHelm)";
 const LEGISLATION_VERSIONS: &str = "https://api.prod.legislation.gov.au/v1/Versions";
 const DNS_RESOLVER: &str = "https://dns.google/resolve";
 /// Whole-request limit, so one slow or silent site fails instead of stalling the check.
@@ -206,7 +206,7 @@ fn drift(
     versions_url: &str,
     legal_pages: &[LegalPage],
 ) -> ExitCode {
-    let files = match ghostsoap::io::register::load(dir) {
+    let files = match hadeshelm::io::register::load(dir) {
         Ok(files) => files,
         Err(e) => {
             eprintln!("error: cannot read {}: {e}", dir.display());
@@ -403,7 +403,7 @@ fn report(changed: &[String], failing: &[String], channels: &[String], laws: &[S
     out
 }
 
-/// M4's release gate: fail if the checklist built into ghostsoap has a link last checked
+/// M4's release gate: fail if the checklist built into hadeshelm has a link last checked
 /// before `month` (`YYYY-MM`), the release month.
 fn checklist_checked(month: &str) -> ExitCode {
     let unchecked = checklist::parse(&embedded::checklist())
@@ -478,7 +478,7 @@ fn main() -> ExitCode {
                  | xtask checklist-checked <YYYY-MM>\n\n\
                  Copyright 2026 Ryan Duguid. No warranty.\n\
                  AGPL-3.0-or-later with additional terms (see NOTICE).\n\
-                 Licence: https://github.com/yungSNAT/GhostSoap/blob/main/LICENSE"
+                 Licence: https://github.com/yungSNAT/HadesHelm/blob/main/LICENSE"
             );
             ExitCode::from(2)
         }
